@@ -3121,7 +3121,7 @@
       const C = { navy: "#0F243E", ink: "#1E293B", muted: "#64748B", line: "#E2E8F0", soft: "#F8FAFC", tint: "#EEF3F9", tintText: "#C7D7EA" };
       const FONT = "font-family:Arial,Helvetica,sans-serif;";
       const sectionHtml = (title, inner) =>
-        `<tr><td style="padding:22px 28px 0;${FONT}"><div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.navy};padding-bottom:6px;border-bottom:2px solid ${C.navy};margin-bottom:10px;">${esc(title)}</div>${inner}</td></tr>`;
+        `<tr><td style="padding:22px 20px 0;${FONT}"><div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.navy};padding-bottom:6px;border-bottom:2px solid ${C.navy};margin-bottom:10px;">${esc(title)}</div>${inner}</td></tr>`;
       const btn = (href, label, solid) =>
         `<a href="${esc(href)}" style="display:inline-block;margin:4px 6px 4px 0;padding:10px 16px;border-radius:6px;font-weight:700;font-size:14px;text-decoration:none;${solid ? `background:${C.navy};color:#FFFFFF;` : `background:#FFFFFF;color:${C.navy};border:1px solid ${C.navy};`}">${esc(label)}</a>`;
 
@@ -3137,10 +3137,13 @@
         ["rep", `${repFirst || "Representative"}'s to-dos`],
         ["agent", `What I'll do (${agentFirst})`]
       ];
+      // Two columns only (checkbox | text) so phones give the text the full width;
+      // the due-date pill sits under the text instead of in a third column.
       const todoRowsHtml = (list) => list.map((t) =>
-        `<tr><td style="width:24px;vertical-align:top;padding:7px 0;font-size:16px;line-height:1.2;color:${C.navy};">&#9744;</td>` +
-        `<td style="padding:7px 10px 7px 0;font-size:14px;line-height:1.45;color:${C.ink};">${esc(t.text)}</td>` +
-        `<td style="padding:7px 0;text-align:right;vertical-align:top;white-space:nowrap;">${t.dueLabel ? `<span style="font-size:12px;font-weight:700;color:${C.navy};background:${C.tint};border-radius:999px;padding:3px 9px;">${esc(t.dueLabel)}</span>` : ""}</td></tr>`).join("");
+        `<tr><td style="width:24px;vertical-align:top;padding:7px 0;font-size:16px;line-height:1.3;color:${C.navy};">&#9744;</td>` +
+        `<td style="padding:7px 0;font-size:14px;line-height:1.45;color:${C.ink};">${esc(t.text)}` +
+        (t.dueLabel ? `<div style="margin-top:4px;"><span style="display:inline-block;font-size:12px;font-weight:700;color:${C.navy};background:${C.tint};border-radius:999px;padding:2px 9px;">${esc(t.dueLabel)}</span></div>` : "") +
+        `</td></tr>`).join("");
       const nextStepsHtml = groupDefs
         .map(([owner, heading]) => [heading, todos.filter((t) => t.owner === owner)])
         .filter(([, list]) => list.length)
@@ -3151,8 +3154,9 @@
 
       const keyDatesHtml = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">` +
         keyDates.map((k) =>
-          `<tr><td style="padding:7px 12px 7px 0;font-size:13px;font-weight:700;color:${C.navy};white-space:nowrap;vertical-align:top;border-bottom:1px solid ${C.line};">${esc(k.when)}</td>` +
-          `<td style="padding:7px 0;font-size:14px;color:${C.ink};border-bottom:1px solid ${C.line};">${esc(k.what)}</td></tr>`).join("") +
+          `<tr><td style="padding:8px 0;border-bottom:1px solid ${C.line};">` +
+          `<div style="font-size:13px;font-weight:700;color:${C.navy};">${esc(k.when)}</div>` +
+          `<div style="font-size:14px;line-height:1.45;color:${C.ink};margin-top:2px;">${esc(k.what)}</div></td></tr>`).join("") +
         `</table>`;
 
       const reviewRows = [];
@@ -3168,17 +3172,19 @@
       const reviewHtml =
         (reviewRows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">` +
           reviewRows.map(([k, v]) =>
-            `<tr><td style="width:150px;padding:7px 12px 7px 0;font-size:13px;font-weight:700;color:${C.muted};vertical-align:top;border-bottom:1px solid ${C.line};">${esc(k)}</td>` +
-            `<td style="padding:7px 0;font-size:14px;line-height:1.45;color:${C.ink};border-bottom:1px solid ${C.line};">${v}</td></tr>`).join("") +
+            `<tr><td style="padding:8px 0;border-bottom:1px solid ${C.line};">` +
+            `<div style="font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:${C.muted};">${esc(k)}</div>` +
+            `<div style="font-size:14px;line-height:1.45;color:${C.ink};margin-top:2px;">${v}</div></td></tr>`).join("") +
           `</table>` : "") +
         (passedArr.length ? `<div style="font-size:13px;font-weight:700;color:${C.muted};margin:14px 0 4px;">Plans we compared and passed on</div>` +
-          `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid ${C.line};">` +
-          `<tr><td style="background:${C.soft};padding:6px 10px;font-size:12px;font-weight:700;color:${C.muted};">Plan</td><td style="background:${C.soft};padding:6px 10px;font-size:12px;font-weight:700;color:${C.muted};">Why we passed</td></tr>` +
-          passedArr.map((pp) => `<tr><td style="padding:7px 10px;font-size:14px;font-weight:700;color:${C.ink};border-top:1px solid ${C.line};vertical-align:top;">${esc(pp.plan)}</td><td style="padding:7px 10px;font-size:14px;color:${C.ink};border-top:1px solid ${C.line};">${esc(pp.reason)}</td></tr>`).join("") +
+          `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid ${C.line};border-radius:6px;">` +
+          passedArr.map((pp, i) => `<tr><td style="padding:8px 10px;${i ? `border-top:1px solid ${C.line};` : ""}">` +
+            `<div style="font-size:14px;font-weight:700;color:${C.ink};">${esc(pp.plan)}</div>` +
+            `<div style="font-size:13px;line-height:1.45;color:${C.muted};margin-top:2px;">Why we passed: ${esc(pp.reason)}</div></td></tr>`).join("") +
           `</table>` : "");
 
       const noteBox = (bg, border, titleColor, title, inner) =>
-        `<tr><td style="padding:18px 28px 0;${FONT}"><div style="background:${bg};border:1px solid ${border};border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.45;color:${C.ink};"><div style="font-weight:700;color:${titleColor};margin-bottom:4px;">${esc(title)}</div>${inner}</div></td></tr>`;
+        `<tr><td style="padding:18px 20px 0;${FONT}"><div style="background:${bg};border:1px solid ${border};border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.45;color:${C.ink};"><div style="font-weight:700;color:${titleColor};margin-bottom:4px;">${esc(title)}</div>${inner}</div></td></tr>`;
       const remindersHtml = clientReminders.length
         ? noteBox("#FFFBEB", "#FCD34D", "#B45309", "Important Notes", `<ul style="margin:0;padding-left:18px;">${clientReminders.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`)
         : "";
@@ -3190,26 +3196,26 @@
         : "";
       const contactButtons = (agentTel ? btn(`tel:${agentTel}`, "Call Me", true) + btn(`sms:${agentTel}`, "Text Me", false) : "");
       const contactHtml =
-        `<tr><td style="padding:22px 28px 0;${FONT}"><div style="font-size:14px;line-height:1.5;color:${C.ink};">Questions, or did something change with your doctors or prescriptions${esc(changesWhen)}? Just reply to this email${agentTel ? " or reach me directly" : ""}.</div>` +
+        `<tr><td style="padding:22px 20px 0;${FONT}"><div style="font-size:14px;line-height:1.5;color:${C.ink};">Questions, or did something change with your doctors or prescriptions${esc(changesWhen)}? Just reply to this email${agentTel ? " or reach me directly" : ""}.</div>` +
         (contactButtons ? `<div style="margin-top:8px;">${contactButtons}</div>` : "") +
         `<div style="margin-top:16px;font-size:14px;line-height:1.5;color:${C.ink};">Best regards,<br/><strong style="color:${C.navy};">${esc(s.agentName)}</strong><br/>${esc(s.agencyName)}${s.agentPhone ? `<br/>${esc(s.agentPhone)}` : ""}</div></td></tr>`;
 
       const emailBodyHtml =
-        `<div style="background:#F1F5F9;padding:20px 8px;${FONT}">` +
+        `<div style="background:#F1F5F9;padding:12px 4px;${FONT}">` +
         `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Your ${ry} Medicare summary and next steps from ${esc(s.agentName)}.</div>` +
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#FFFFFF;border:1px solid ${C.line};border-radius:10px;border-collapse:separate;overflow:hidden;">` +
-        `<tr><td style="background:${C.navy};padding:22px 28px;${FONT}">` +
+        `<tr><td style="background:${C.navy};padding:22px 20px;${FONT}">` +
           `<div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:${C.tintText};">${esc(s.agencyName)}</div>` +
           `<div style="font-size:22px;font-weight:700;color:#FFFFFF;margin-top:4px;line-height:1.25;">Your ${ry} Medicare Plan Summary</div>` +
           `<div style="font-size:13px;color:${C.tintText};margin-top:6px;">Prepared for ${esc(fullName || firstName || "you")}${isRep && repName ? ` with ${esc(repName)}` : ""} \u00b7 ${esc(formatDisplayDate(appointmentDate))}</div>` +
         `</td></tr>` +
-        `<tr><td style="padding:22px 28px 0;${FONT}font-size:14px;line-height:1.5;color:${C.ink};"><p style="margin:0 0 8px;">${esc(greetingEmail)}</p><p style="margin:0;">${esc(introText)}</p></td></tr>` +
+        `<tr><td style="padding:22px 20px 0;${FONT}font-size:14px;line-height:1.5;color:${C.ink};"><p style="margin:0 0 8px;">${esc(greetingEmail)}</p><p style="margin:0;">${esc(introText)}</p></td></tr>` +
         sectionHtml("Your Decision", decisionHtml) +
         (todos.length ? sectionHtml("Next Steps", nextStepsHtml) : "") +
         (keyDates.length ? sectionHtml("Key Dates", keyDatesHtml) : "") +
         (reviewHtml ? sectionHtml("What We Reviewed", reviewHtml) : "") +
         remindersHtml + intakeHtml + promiseHtml + contactHtml +
-        `<tr><td style="padding:22px 28px 24px;${FONT}"><div style="border-top:1px solid ${C.line};padding-top:12px;font-size:11px;line-height:1.45;color:${C.muted};"><div>${esc(activeTpmo)}</div><div style="margin-top:6px;">${esc(confNotice)}</div></div></td></tr>` +
+        `<tr><td style="padding:22px 20px 24px;${FONT}"><div style="border-top:1px solid ${C.line};padding-top:12px;font-size:11px;line-height:1.45;color:${C.muted};"><div>${esc(activeTpmo)}</div><div style="margin-top:6px;">${esc(confNotice)}</div></div></td></tr>` +
         `</table></div>`;
 
       /* Plain-text version (same structure) */
