@@ -3067,6 +3067,8 @@
       dom.quoCallIdNote.classList.toggle("is-required", callIdLooksOff);
       updatePhoneBadge(dom.repE164Badge, repPhone);
 
+      if (!dom.btnDispatch.disabled) dom.dispatchLabel.textContent = getDispatchLabel();
+
       // Q1 Follow-Up Badge
       dom.q1QueueLiveBadge.classList.toggle("hidden", q1Tasks.length === 0);
       if (q1Tasks.length) dom.q1QueueLiveBadge.textContent = `Q1 Queue: ${q1Tasks.join(" | ")}`;
@@ -3279,6 +3281,7 @@
         dom.webhookMissingHint.classList.remove("hidden");
         return showToast("No Make.com Webhook URL configured. Open Settings or copy JSON.", "warning");
       }
+      if (!confirmPrintOnlyWithContacts()) return;
       if (!confirmResendIfAlreadySent()) return;
       const { payload, smsStats } = compileAll();
       if (req.wantSms && smsStats.exceedsQuoMax) {
@@ -3311,6 +3314,7 @@
      */
     async function handleSaveAndCloneSpouse() {
       if (!validateDispatch()) return;
+      if (!confirmPrintOnlyWithContacts()) return;
       const { payload, smsStats } = compileAll();
       const req = getChannelRequirements();
       if (req.wantSms && smsStats.exceedsQuoMax) {
@@ -3427,11 +3431,37 @@
       );
     }
 
+    function getDispatchLabel() {
+      if (state.lastSentAt) return "Sent \u2713 \u2014 Send Again?";
+      return state.deliveryPref === "Print Only" ? "Log Only (Print Only)" : `Log & Send via ${state.deliveryPref}`;
+    }
+
+    /**
+     * Guards the most common mistake: contact info entered but the Delivery
+     * Channel left on the default "Print Only", so nothing is texted/emailed.
+     */
+    function confirmPrintOnlyWithContacts() {
+      if (state.deliveryPref !== "Print Only") return true;
+      const emailRx = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const hasContact =
+        parseUSPhone(dom.clientPhone.value).isValid || parseUSPhone(dom.repPhone.value).isValid ||
+        emailRx.test(dom.clientEmail.value.trim()) || emailRx.test(dom.repEmail.value.trim());
+      if (!hasContact) return true;
+      const ok = window.confirm(
+        "Delivery Channel is set to PRINT ONLY, so nothing will be texted or emailed \u2014 the summary will only be logged.\n\nOK = log as Print Only.\nCancel = go back and choose SMS, Email, or Both."
+      );
+      if (!ok) {
+        dom.deliveryPills.scrollIntoView({ behavior: "smooth", block: "center" });
+        showToast("Choose a Delivery Channel (SMS, Email, or Both), then send again.", "warning");
+      }
+      return ok;
+    }
+
     function setDispatchLoading(loading) {
       dom.btnDispatch.disabled = loading;
       dom.btnSaveCloneSpouse.disabled = loading;
       dom.dispatchSpinner.classList.toggle("hidden", !loading);
-      dom.dispatchLabel.textContent = loading ? "Sending..." : (state.lastSentAt ? "Sent \u2713 \u2014 Send Again?" : "Log & Send Summary");
+      dom.dispatchLabel.textContent = loading ? "Sending..." : getDispatchLabel();
     }
 
     async function testWebhook() {
