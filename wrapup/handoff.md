@@ -382,7 +382,8 @@ Writing the master row **before** recording the submission ID means a failed She
 ### Fixed 2026-12-03
 * First live SMS failed with `[400] /setInboxStatus: must be equal to one of the allowed values` (logged correctly in `Dispatch_Log`; the email in the same run was delivered). The Quo module was sending its optional "Set Inbox Status" field as an empty string; that field is now omitted.
 
-### Still to verify by Tim
-* First real SMS and email to his own test contact (check `Dispatch_Log`: `provider_message_id` should fill in; if the SMS ID is blank, remap module 22 column F to the Quo module's message-ID output).
+* Live end-to-end test (Both: SMS + Email to Tim's own contact) succeeded: text delivered from (704) 935-4796, email delivered via Brevo, and `Dispatch_Log` recorded both as `sent` with provider IDs (Quo `AC…`, Brevo `<…@smtp-relay.mailin.fr>`).
+
+### Still to do
 * Delete the `ZZTEST DeleteMe` test rows from `AEP_Meeting_Summaries` and `Q1_CrossSell_Queue`.
 * After live tests pass, consider turning on **Scenario settings → Data is confidential** so Make stops storing execution data (client details) in its logs.
