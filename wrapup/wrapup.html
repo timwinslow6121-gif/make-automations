@@ -852,6 +852,13 @@
           <p id="err-sms-consent" class="field-error hidden">Confirm text consent, or switch delivery to Email or Print Only.</p>
         </div>
 
+        <!-- Per-client HealthSherpa intake link (client-facing: SMS, email, print) -->
+        <div class="field-group mt-8">
+          <div class="label-row"><label for="intake-url" class="field-label">HealthSherpa Intake Link (Optional — Unique to This Client)</label></div>
+          <input type="url" id="intake-url" class="input mono" placeholder="https://... (paste this client's HealthSherpa intake link)" autocomplete="off" spellcheck="false" />
+          <p id="intake-url-note" class="opt-note">Added to the text, email &amp; handout so the client can update contact info, demographics, drugs &amp; pharmacy</p>
+        </div>
+
         <!-- PHASE 2.1: County/State Selector, TPMO Indicator & Under-65 Disability Flag -->
         <div class="context-county-row">
           <div class="field-group">
@@ -1675,6 +1682,12 @@
       <p id="p-tradeoffs" class="p-text"></p>
     </div>
 
+    <div id="p-intake-box" class="p-box" style="display:none;">
+      <h2 class="p-box-title">Keep Your Information Up to Date</h2>
+      <p class="p-text">Use your personal secure form to update your contact info, doctors, prescriptions and pharmacy anytime:</p>
+      <p id="p-intake-url" class="p-text" style="font-weight:700; word-break:break-all;"></p>
+    </div>
+
     <div id="p-client-reminders-box" class="p-box" style="display:none;">
       <h2 class="p-box-title">Important Action Items &amp; Prescription Notes</h2>
       <ul id="p-client-reminders-list" class="p-list"></ul>
@@ -1762,6 +1775,12 @@
       if (md >= 1015 && md <= 1207) { deadline = "Dec 7"; deadlineLong = "December 7"; }
       else if (md <= 331) { deadline = "Mar 31"; deadlineLong = "March 31"; }
       return { currentYear: y, reviewYear: m >= 10 ? y + 1 : y, deadline, deadlineLong };
+    }
+
+    /** Returns the intake link only if it is a full https:// URL (blocks javascript:/data: links). */
+    function normalizeIntakeUrl(raw) {
+      const v = (raw || "").trim();
+      return /^https:\/\/[^\s<>"']+$/i.test(v) ? v : "";
     }
 
     function getSecondOpinionSmsNudge(season) {
@@ -2742,6 +2761,7 @@
       const email = dom.clientEmail.value.trim();
       const appointmentDate = dom.appointmentDate.value || getLocalTodayIso();
       const quoCallId = dom.quoCallId.value.trim();
+      const intakeUrl = normalizeIntakeUrl(dom.intakeUrl.value);
       const season = getSeasonContext(appointmentDate);
       const cy = season.currentYear, ry = season.reviewYear;
 
@@ -2850,6 +2870,7 @@
         smsLines.push(`Selected: ${lbl}${sfx}`);
       }
       if (keyTradeoffs) smsLines.push(`Notes: ${keyTradeoffs}`);
+      if (intakeUrl) smsLines.push(`Update your contact info, doctors, Rx & pharmacy anytime here: ${intakeUrl}`);
       if (s.includePromiseSms) smsLines.push(getSecondOpinionSmsNudge(season));
       const agentSig = s.agentPhone ? `${s.agentName}, ${s.agencyName} (${s.agentPhone})` : `${s.agentName}, ${s.agencyName}`;
       smsLines.push(`Reply anytime with questions${season.deadline ? ` before ${season.deadline}` : ""}. - ${agentSig}`);
@@ -2893,12 +2914,17 @@
         : "";
       const sigPhoneHtml = s.agentPhone ? `<br/>${escapeHtml(s.agentPhone)}` : "";
       const changesWhen = season.deadlineLong ? ` before ${season.deadlineLong}` : "";
+      const INTAKE_TEXT = "Use your personal secure form to update your contact info, doctors, prescriptions and pharmacy anytime.";
+      const intakeHtml = intakeUrl
+        ? `<div style="${EMAIL_BOX}background:#ECFDF5;border:1px solid #A7F3D0;"><div style="font-weight:700;color:#065F46;margin-bottom:4px;">Keep Your Information Up to Date</div><div style="margin-bottom:8px;">${escapeHtml(INTAKE_TEXT)}</div><a href="${escapeHtml(intakeUrl)}" style="display:inline-block;padding:8px 14px;background:#0F243E;color:#FFFFFF;text-decoration:none;border-radius:6px;font-weight:700;">Update My Information</a></div>`
+        : "";
       const emailBodyHtml =
         `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1E293B;">` +
         `<p style="margin:0 0 10px;">${escapeHtml(greetingEmail)}</p>` +
         `<p style="margin:0 0 10px;">${introEmail}</p>` +
         (htmlBullets.length ? `<ul style="margin:0 0 10px;padding-left:20px;">${htmlBullets.join("")}</ul>` : `<p style="margin:0 0 10px;"><em>(Add priorities or plan details to populate your summary.)</em></p>`) +
         remindersHtml +
+        intakeHtml +
         `<p style="margin:0 0 10px;">If anything changes with doctors, prescriptions, or priorities${changesWhen}, simply reply to this email or give me a call and we will gladly review everything together.</p>` +
         promiseHtml +
         `<p style="margin:0;">Best regards,<br/><strong>${escapeHtml(s.agentName)}</strong><br/>${escapeHtml(s.agencyName)}${sigPhoneHtml}</p>` +
@@ -2915,6 +2941,7 @@
       if (clientReminders.length) {
         emailTextLines.push("", "IMPORTANT ACTION ITEMS & PRESCRIPTION NOTES:", ...clientReminders.map((r) => `• ${r}`));
       }
+      if (intakeUrl) emailTextLines.push("", "KEEP YOUR INFORMATION UP TO DATE:", INTAKE_TEXT, intakeUrl);
       emailTextLines.push("", `If anything changes with doctors, prescriptions, or priorities${changesWhen}, simply reply to this email or give me a call.`);
       if (s.includePromisePrintEmail) emailTextLines.push("", "------------------------------------------------------------", SECOND_OPINION_TITLE, SECOND_OPINION_BODY, "------------------------------------------------------------");
       emailTextLines.push("", "Best regards,", s.agentName, s.agencyName);
@@ -2942,6 +2969,7 @@
         client_phone_raw: phone.display,
         client_phone_e164: phone.e164,
         client_email: email,
+        client_intake_url: intakeUrl,
 
         household_party_type: state.partyType,
         household_group_id: isSpouse ? state.householdGroupId : "",
@@ -3065,6 +3093,15 @@
         ? "Quo call IDs start with \"AC\" — check you copied the call ID"
         : "Links this record to the call recording & transcript in Quo";
       dom.quoCallIdNote.classList.toggle("is-required", callIdLooksOff);
+      const intakeRaw = dom.intakeUrl.value.trim();
+      const intakeInvalid = Boolean(intakeRaw) && !payload.client_intake_url;
+      const intakeNotHs = Boolean(payload.client_intake_url) && !/healthsherpa/i.test(payload.client_intake_url);
+      dom.intakeUrlNote.textContent = intakeInvalid
+        ? "Not sent: paste the full link starting with https://"
+        : intakeNotHs
+          ? "This doesn't look like a HealthSherpa link — double-check before sending"
+          : "Added to the text, email & handout so the client can update contact info, demographics, drugs & pharmacy";
+      dom.intakeUrlNote.classList.toggle("is-required", intakeInvalid || intakeNotHs);
       updatePhoneBadge(dom.repE164Badge, repPhone);
 
       if (!dom.btnDispatch.disabled) dom.dispatchLabel.textContent = getDispatchLabel();
@@ -3191,6 +3228,8 @@
 
       // Phase 2 Client-Facing Action Items (Cancel Prior Coverage / M3P Smoothing)
       dom.pClientRemindersList.innerHTML = "";
+      dom.pIntakeBox.style.display = payload.client_intake_url ? "block" : "none";
+      dom.pIntakeUrl.textContent = payload.client_intake_url;
       dom.pClientRemindersBox.style.display = clientReminders.length ? "block" : "none";
       clientReminders.forEach((line) => {
         const li = document.createElement("li");
@@ -3354,6 +3393,7 @@
       dom.spouseName.value = prevClientFirst;
       dom.spousePrimaryDm.checked = false;
       dom.smsConsentCb.checked = false;
+      dom.intakeUrl.value = ""; // HealthSherpa links are unique per person
       startNewSubmission();
       setDispatchLoading(false);
 
@@ -3533,7 +3573,7 @@
        dom.currentCoverageNotes, dom.medigapCarrier, dom.medigapApproxRate, dom.medigapUwNote,
        dom.stageANotes, dom.customPriorityInput, dom.dealBreakersText, dom.stageDNotes,
        dom.planSelected, dom.selectedPlanMoop, dom.keyTradeoffs, dom.hipCarrier, dom.hipDailyBenefit,
-       dom.hipEffectiveDate, dom.hipInterestNote, dom.hipExistingCarrier, dom.printOnlyNotes, dom.quoCallId]
+       dom.hipEffectiveDate, dom.hipInterestNote, dom.hipExistingCarrier, dom.printOnlyNotes, dom.quoCallId, dom.intakeUrl]
         .forEach((el) => { el.value = ""; });
 
       dom.appointmentDate.value = getLocalTodayIso();
@@ -3628,6 +3668,8 @@
         settingIncludePromiseSms: id("setting-include-promise-sms"),
         settingIncludeTpmoSms: id("setting-include-tpmo-sms"),
         quoCallId: id("quo-call-id"), quoCallIdNote: id("quo-call-id-note"),
+        intakeUrl: id("intake-url"), intakeUrlNote: id("intake-url-note"),
+        pIntakeBox: id("p-intake-box"), pIntakeUrl: id("p-intake-url"),
         smsConsentWrap: id("sms-consent-wrap"), smsConsentCb: id("sms-consent-cb"), errSmsConsent: id("err-sms-consent"),
         settingIncludeConfPrint: id("setting-include-conf-print"),
         btnResetCountyTpmo: id("btn-reset-county-tpmo"), countyTpmoTbody: id("county-tpmo-tbody"),
@@ -3840,7 +3882,7 @@
       dom.btnAddPassed.addEventListener("click", () => addPassedPlanRow());
 
       // Live Input Sync
-      [dom.clientFirstName, dom.clientLastName, dom.clientEmail, dom.appointmentDate, dom.under65Cb, dom.smsConsentCb, dom.quoCallId,
+      [dom.clientFirstName, dom.clientLastName, dom.clientEmail, dom.appointmentDate, dom.under65Cb, dom.smsConsentCb, dom.quoCallId, dom.intakeUrl,
        dom.spouseName, dom.spousePrimaryDm, dom.repName, dom.repRelationship, dom.repEmail,
        dom.t65PartBMonth, dom.t65CancelPriorCb, dom.tflReviewedCb, dom.retireeVerifiedCb,
        dom.currentCarrier, dom.currentPlanName, dom.currentPdpName, dom.currentCoverageNotes,

@@ -154,7 +154,8 @@
      "87": "{{1.pipeline_q1_tasks_csv}}",
      "88": "{{1.dispatch_sms_body}}",
      "89": "{{1.dispatch_email_subject}}",
-     "90": "{{1.dispatch_email_body_text}}"
+     "90": "{{1.dispatch_email_body_text}}",
+     "91": "{{1.client_intake_url}}"
     }
    },
    "metadata": {

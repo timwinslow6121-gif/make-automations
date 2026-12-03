@@ -38,7 +38,9 @@ MASTER_COLUMNS = (
     "pipeline_hip_riders_csv,pipeline_hip_effective_date,pipeline_hip_decline_reasons_csv,"
     "pipeline_hip_existing_carrier,pipeline_hip_interest_note,pipeline_hip_followup_month,pipeline_anc_dvh_status,"
     "pipeline_anc_cancer_status,pipeline_anc_life_status,pipeline_q1_followup_needed,pipeline_q1_tasks_csv,"
-    "dispatch_sms_body,dispatch_email_subject,dispatch_email_body_text"
+    "dispatch_sms_body,dispatch_email_subject,dispatch_email_body_text,"
+    # Appended 2026-12-03 (column CN) so existing columns keep their positions.
+    "client_intake_url"
 ).split(",")
 
 Q1_COLUMNS = (
