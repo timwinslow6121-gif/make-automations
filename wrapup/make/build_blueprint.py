@@ -165,7 +165,8 @@ def build(sheets_conn, brevo_conn, spreadsheet_id):
                             "content": "{{1.dispatch_sms_body}}",
                             "from": QUO_FROM,
                             "to": ["{{20.value}}"],
-                            "setInboxStatus": "",
+                            # setInboxStatus deliberately omitted: Quo rejects "" with
+                            # "[400] /setInboxStatus: must be equal to one of the allowed values".
                         },
                         "metadata": {"designer": {"x": 1800, "y": 0}},
                         "onerror": [

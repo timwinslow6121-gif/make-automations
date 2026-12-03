@@ -327,8 +327,7 @@
         "from": "PNrMwaLS7w",
         "to": [
          "{{20.value}}"
-        ],
-        "setInboxStatus": ""
+        ]
        },
        "metadata": {
         "designer": {
