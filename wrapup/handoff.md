@@ -353,3 +353,33 @@ You have two options to set the webhook URL in `wrapup.html`:
 
 * `wrapup.html`: added `meta_submission_id`, duplicate-send confirmation, SMS consent checkbox + `compliance_sms_consent`, `Reply STOP to opt out.` line, optional TPMO disclaimer in SMS (`compliance_tpmo_in_sms`, on by default), `current_coverage_line`, inline-styled `dispatch_email_body_html`, date-aware years/deadlines, a joint greeting when the recap goes to both beneficiary and rep, a confirmation before cloning without a webhook, honest "Received by Make" toasts, and corrected "CRM only" field labels.
 * Handoff: Filter 0 now checks `meta_timestamp`; added the duplicate guard, `Dispatch_Log` tab and error handlers, consent filter on Branch B, new Sheet columns, typed numeric sample values, and corrected header/line-number/CORS notes.
+
+---
+
+## 9. Live Build (Make.com, us2 zone)
+
+| Item | Value |
+|---|---|
+| Scenario | **Founders — Plan Summary & Q1 Pipeline** (ID `7293589`), runs immediately, sequential processing |
+| Webhook | **Founders Wrap-Up Webhook** (hook ID `3140924`). The URL is **not** stored in this repo — anyone with it could make the scenario text from Tim's number. Paste it into `wrapup.html` → Settings. |
+| Duplicate guard | Data store `wrapup_submissions` (ID `217879`), key = `meta_submission_id`, stores only `received_at` |
+| Google Sheet | `Founders_Meeting_Summaries_2027` in tim@foundersinsuranceagency.com's Drive — https://docs.google.com/spreadsheets/d/1yJh-mT8U3JdJ7urUgXfj5dNVyyggyWfNHR4ZGaVLwVk/edit (tabs: `AEP_Meeting_Summaries`, `Q1_CrossSell_Queue`, `Dispatch_Log`) |
+| Sheets connection | "Founders Wrap-Up Google Sheets (Founders)" (ID `12660768`, tim@foundersinsuranceagency.com) |
+| Quo connection | "Timothy's Quo connection" (ID `11580929`); **From is pinned to `PNrMwaLS7w` = (704) 935-4796**. The connection can see other workspace numbers; the scenario never uses them. |
+| Brevo connection | "Founders Brevo" (ID `12660743`); sender & reply-to `tim@foundersinsuranceagency.com` (must be a verified Brevo sender) |
+| Blueprint source | `make/build_blueprint.py` → `make/blueprint.json` |
+
+Module order: Webhook → (Filter: `meta_timestamp` & `meta_submission_id` exist) Data store *Check existence* → (Filter: not a duplicate) Sheets *Add row* `AEP_Meeting_Summaries` → Data store *Add record* → Router → A: Sheets `Q1_CrossSell_Queue` · B: Iterator → Quo SMS → `Dispatch_Log` (error handler logs `failed` then Ignore) · C: Iterator → Brevo → `Dispatch_Log` (same error handling).
+
+Writing the master row **before** recording the submission ID means a failed Sheets write can be retried safely; a retry after success is dropped.
+
+### Verified on 2026-12-03 (no texts or emails sent)
+* Test ping → stopped at the first filter (1 operation), no rows.
+* Print Only dummy client (`ZZTEST DeleteMe`, MAPD, MOOP 7500, HIP "Call Back Q1") → master row + Q1 row written, SMS/Email branches skipped (5 operations).
+* Same payload re-sent → stopped at the duplicate filter (2 operations).
+* CORS preflight with `Origin: null` (a `file://` page) → `200`, `access-control-allow-origin: *`.
+
+### Still to verify by Tim
+* First real SMS and email to his own test contact (check `Dispatch_Log`: `provider_message_id` should fill in; if the SMS ID is blank, remap module 22 column F to the Quo module's message-ID output).
+* Delete the `ZZTEST DeleteMe` test rows from `AEP_Meeting_Summaries` and `Q1_CrossSell_Queue`.
+* After live tests pass, consider turning on **Scenario settings → Data is confidential** so Make stops storing execution data (client details) in its logs.

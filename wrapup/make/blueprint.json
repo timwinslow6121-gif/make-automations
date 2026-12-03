@@ -1,0 +1,581 @@
+{
+ "name": "Founders — Plan Summary & Q1 Pipeline",
+ "flow": [
+  {
+   "id": 1,
+   "module": "gateway:CustomWebHook",
+   "version": 1,
+   "parameters": {
+    "hook": 3140924,
+    "maxResults": 1
+   },
+   "mapper": {},
+   "metadata": {
+    "designer": {
+     "x": 0,
+     "y": 0
+    }
+   }
+  },
+  {
+   "id": 2,
+   "module": "datastore:ExistRecord",
+   "version": 1,
+   "parameters": {
+    "datastore": 217879
+   },
+   "mapper": {
+    "key": "{{1.meta_submission_id}}"
+   },
+   "filter": {
+    "name": "Ignore Test Pings",
+    "conditions": [
+     [
+      {
+       "a": "{{1.meta_timestamp}}",
+       "o": "exist"
+      },
+      {
+       "a": "{{1.meta_submission_id}}",
+       "o": "exist"
+      }
+     ]
+    ]
+   },
+   "metadata": {
+    "designer": {
+     "x": 300,
+     "y": 0
+    }
+   }
+  },
+  {
+   "id": 3,
+   "module": "google-sheets:addRow",
+   "version": 2,
+   "parameters": {
+    "__IMTCONN__": 12660768
+   },
+   "mapper": {
+    "mode": "map",
+    "insertUnformatted": false,
+    "valueInputOption": "RAW",
+    "spreadsheetId": "1yJh-mT8U3JdJ7urUgXfj5dNVyyggyWfNHR4ZGaVLwVk",
+    "sheetId": "AEP_Meeting_Summaries",
+    "tableFirstRow": "A1:CZ1",
+    "values": {
+     "0": "{{1.meta_submission_id}}",
+     "1": "{{1.meta_quo_call_id}}",
+     "2": "{{1.meta_timestamp}}",
+     "3": "{{1.meta_appointment_date}}",
+     "4": "{{1.meta_location}}",
+     "5": "{{1.meta_county}}",
+     "6": "{{1.meta_state}}",
+     "7": "{{1.meta_delivery_pref}}",
+     "8": "{{1.meta_agent_name}}",
+     "9": "{{1.client_first_name}}",
+     "10": "{{1.client_last_name}}",
+     "11": "{{1.client_full_name}}",
+     "12": "{{1.client_phone_e164}}",
+     "13": "{{1.client_email}}",
+     "14": "{{1.household_party_type}}",
+     "15": "{{1.household_group_id}}",
+     "16": "{{1.household_spouse_name}}",
+     "17": "{{1.household_is_primary_dm}}",
+     "18": "{{1.household_rep_name}}",
+     "19": "{{1.household_rep_relationship}}",
+     "20": "{{1.household_rep_phone_e164}}",
+     "21": "{{1.household_rep_email}}",
+     "22": "{{1.household_recap_recipient}}",
+     "23": "{{1.household_cms_authority_internal}}",
+     "24": "{{1.current_enrollment_context}}",
+     "25": "{{1.current_plan_type}}",
+     "26": "{{1.current_carrier}}",
+     "27": "{{1.current_plan_name}}",
+     "28": "{{1.current_pdp_name}}",
+     "29": "{{1.current_secondary_coverage_csv}}",
+     "30": "{{1.current_coverage_notes}}",
+     "31": "{{1.compliance_under_65}}",
+     "32": "{{1.compliance_sms_consent}}",
+     "33": "{{1.compliance_tpmo_in_sms}}",
+     "34": "{{1.compliance_tpmo_source}}",
+     "35": "{{1.compliance_tpmo_org_count}}",
+     "36": "{{1.compliance_tpmo_product_count}}",
+     "37": "{{1.compliance_sar_gi_medigap_offered}}",
+     "38": "{{1.compliance_t65_part_b_effective}}",
+     "39": "{{1.compliance_t65_medigap_oep_ends}}",
+     "40": "{{1.compliance_t65_creditable_drug}}",
+     "41": "{{1.compliance_t65_cancel_prior_reminder_sent}}",
+     "42": "{{1.compliance_va_fills_outside_rx}}",
+     "43": "{{1.compliance_tfl_coordination_reviewed}}",
+     "44": "{{1.compliance_retiree_plan_impact_verified}}",
+     "45": "{{1.compliance_medicaid_lis_level}}",
+     "46": "{{1.compliance_m3p_discussed}}",
+     "47": "{{1.compliance_m3p_note_included}}",
+     "48": "{{1.discovery_stage_a_triggers_internal}}",
+     "49": "{{1.discovery_stage_a_notes_internal}}",
+     "50": "{{1.discovery_priorities_formatted}}",
+     "51": "{{1.discovery_deal_breakers}}",
+     "52": "{{1.discovery_stage_d_openness_internal}}",
+     "53": "{{1.decision_plans_passed_on_text}}",
+     "54": "{{1.decision_outcome}}",
+     "55": "{{1.decision_selected_plan_type}}",
+     "56": "{{1.decision_plan_selected}}",
+     "57": "{{1.decision_selected_moop_internal}}",
+     "58": "{{1.decision_retention_anoc_reviewed}}",
+     "59": "{{1.decision_retention_doctors_confirmed}}",
+     "60": "{{1.decision_retention_pharmacy_confirmed}}",
+     "61": "{{1.decision_tradeoffs_next_steps}}",
+     "62": "{{1.pipeline_free_pdp_opportunity}}",
+     "63": "{{1.pipeline_medigap_aor_status}}",
+     "64": "{{1.pipeline_medigap_carrier}}",
+     "65": "{{1.pipeline_medigap_letter}}",
+     "66": "{{1.pipeline_medigap_approx_rate}}",
+     "67": "{{1.pipeline_medigap_uw_status}}",
+     "68": "{{1.pipeline_medigap_uw_note}}",
+     "69": "{{1.pipeline_medigap_callback_month}}",
+     "70": "{{1.pipeline_do_not_repitch_medigap}}",
+     "71": "{{1.pipeline_medigap_dvh_interest}}",
+     "72": "{{1.pipeline_hip_applicable}}",
+     "73": "{{1.pipeline_hip_high_exposure}}",
+     "74": "{{1.pipeline_hip_pitch_status}}",
+     "75": "{{1.pipeline_hip_carrier}}",
+     "76": "{{1.pipeline_hip_daily_benefit}}",
+     "77": "{{1.pipeline_hip_riders_csv}}",
+     "78": "{{1.pipeline_hip_effective_date}}",
+     "79": "{{1.pipeline_hip_decline_reasons_csv}}",
+     "80": "{{1.pipeline_hip_existing_carrier}}",
+     "81": "{{1.pipeline_hip_interest_note}}",
+     "82": "{{1.pipeline_hip_followup_month}}",
+     "83": "{{1.pipeline_anc_dvh_status}}",
+     "84": "{{1.pipeline_anc_cancer_status}}",
+     "85": "{{1.pipeline_anc_life_status}}",
+     "86": "{{1.pipeline_q1_followup_needed}}",
+     "87": "{{1.pipeline_q1_tasks_csv}}",
+     "88": "{{1.dispatch_sms_body}}",
+     "89": "{{1.dispatch_email_subject}}",
+     "90": "{{1.dispatch_email_body_text}}"
+    }
+   },
+   "metadata": {
+    "designer": {
+     "x": 0,
+     "y": 0
+    }
+   },
+   "filter": {
+    "name": "Ignore Duplicate Retries",
+    "conditions": [
+     [
+      {
+       "a": "{{2.exist}}",
+       "o": "boolean:equal",
+       "b": "false"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "module": "datastore:AddRecord",
+   "version": 1,
+   "parameters": {
+    "datastore": 217879
+   },
+   "mapper": {
+    "key": "{{1.meta_submission_id}}",
+    "overwrite": false,
+    "data": {
+     "received_at": "{{now}}"
+    }
+   },
+   "metadata": {
+    "designer": {
+     "x": 900,
+     "y": 0
+    }
+   }
+  },
+  {
+   "id": 5,
+   "module": "builtin:BasicRouter",
+   "version": 1,
+   "mapper": null,
+   "metadata": {
+    "designer": {
+     "x": 1200,
+     "y": 0
+    }
+   },
+   "routes": [
+    {
+     "flow": [
+      {
+       "id": 10,
+       "module": "google-sheets:addRow",
+       "version": 2,
+       "parameters": {
+        "__IMTCONN__": 12660768
+       },
+       "mapper": {
+        "mode": "map",
+        "insertUnformatted": false,
+        "valueInputOption": "RAW",
+        "spreadsheetId": "1yJh-mT8U3JdJ7urUgXfj5dNVyyggyWfNHR4ZGaVLwVk",
+        "sheetId": "Q1_CrossSell_Queue",
+        "tableFirstRow": "A1:BZ1",
+        "values": {
+         "0": "{{1.meta_submission_id}}",
+         "1": "{{1.meta_appointment_date}}",
+         "2": "{{1.meta_location}}",
+         "3": "{{1.meta_county}}",
+         "4": "{{1.client_full_name}}",
+         "5": "{{1.client_phone_e164}}",
+         "6": "{{1.client_email}}",
+         "7": "{{1.household_party_type}}",
+         "8": "{{1.household_rep_name}}",
+         "9": "{{1.household_rep_phone_e164}}",
+         "10": "{{1.pipeline_q1_tasks_csv}}",
+         "11": "{{1.pipeline_free_pdp_opportunity}}",
+         "12": "{{1.pipeline_medigap_carrier}}",
+         "13": "{{1.pipeline_medigap_letter}}",
+         "14": "{{1.pipeline_medigap_approx_rate}}",
+         "15": "{{1.pipeline_medigap_uw_status}}",
+         "16": "{{1.pipeline_medigap_uw_note}}",
+         "17": "{{1.pipeline_medigap_callback_month}}",
+         "18": "{{1.pipeline_medigap_dvh_interest}}",
+         "19": "{{1.pipeline_hip_high_exposure}}",
+         "20": "{{1.decision_selected_moop_internal}}",
+         "21": "{{1.pipeline_hip_pitch_status}}",
+         "22": "{{1.pipeline_hip_followup_month}}",
+         "23": "{{1.pipeline_hip_interest_note}}",
+         "24": "{{1.pipeline_anc_dvh_status}}",
+         "25": "{{1.pipeline_anc_cancer_status}}",
+         "26": "{{1.pipeline_anc_life_status}}",
+         "27": "Pending"
+        }
+       },
+       "metadata": {
+        "designer": {
+         "x": 0,
+         "y": 0
+        }
+       },
+       "filter": {
+        "name": "Q1 Cross-Sell Needed",
+        "conditions": [
+         [
+          {
+           "a": "{{1.pipeline_q1_followup_needed}}",
+           "o": "boolean:equal",
+           "b": "true"
+          }
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 20,
+       "module": "builtin:BasicFeeder",
+       "version": 1,
+       "mapper": {
+        "array": "{{1.household_sms_targets}}"
+       },
+       "filter": {
+        "name": "Send Quo SMS",
+        "conditions": [
+         [
+          {
+           "a": "{{1.meta_delivery_pref}}",
+           "o": "text:contain:ci",
+           "b": "SMS"
+          },
+          {
+           "a": "{{length(1.household_sms_targets)}}",
+           "o": "number:greater",
+           "b": "0"
+          },
+          {
+           "a": "{{1.compliance_sms_consent}}",
+           "o": "boolean:equal",
+           "b": "true"
+          }
+         ]
+        ]
+       },
+       "metadata": {
+        "designer": {
+         "x": 1500,
+         "y": 0
+        }
+       }
+      },
+      {
+       "id": 21,
+       "module": "open-phone:sendATextMessageSms",
+       "version": 1,
+       "parameters": {
+        "__IMTCONN__": 11580929
+       },
+       "mapper": {
+        "content": "{{1.dispatch_sms_body}}",
+        "from": "PNrMwaLS7w",
+        "to": [
+         "{{20.value}}"
+        ],
+        "setInboxStatus": ""
+       },
+       "metadata": {
+        "designer": {
+         "x": 1800,
+         "y": 0
+        }
+       },
+       "onerror": [
+        {
+         "id": 23,
+         "module": "google-sheets:addRow",
+         "version": 2,
+         "parameters": {
+          "__IMTCONN__": 12660768
+         },
+         "mapper": {
+          "mode": "map",
+          "insertUnformatted": false,
+          "valueInputOption": "RAW",
+          "spreadsheetId": "1yJh-mT8U3JdJ7urUgXfj5dNVyyggyWfNHR4ZGaVLwVk",
+          "sheetId": "Dispatch_Log",
+          "tableFirstRow": "A1:Z1",
+          "values": {
+           "0": "{{1.meta_submission_id}}",
+           "1": "{{now}}",
+           "2": "SMS",
+           "3": "{{20.value}}",
+           "4": "failed",
+           "5": "",
+           "6": "{{21.error.message}}"
+          }
+         },
+         "metadata": {
+          "designer": {
+           "x": 0,
+           "y": 0
+          }
+         }
+        },
+        {
+         "id": 24,
+         "module": "builtin:Ignore",
+         "version": 1,
+         "mapper": null,
+         "metadata": {
+          "designer": {
+           "x": 2100,
+           "y": 300
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": 22,
+       "module": "google-sheets:addRow",
+       "version": 2,
+       "parameters": {
+        "__IMTCONN__": 12660768
+       },
+       "mapper": {
+        "mode": "map",
+        "insertUnformatted": false,
+        "valueInputOption": "RAW",
+        "spreadsheetId": "1yJh-mT8U3JdJ7urUgXfj5dNVyyggyWfNHR4ZGaVLwVk",
+        "sheetId": "Dispatch_Log",
+        "tableFirstRow": "A1:Z1",
+        "values": {
+         "0": "{{1.meta_submission_id}}",
+         "1": "{{now}}",
+         "2": "SMS",
+         "3": "{{20.value}}",
+         "4": "sent",
+         "5": "{{ifempty(21.data.id; 21.id)}}",
+         "6": ""
+        }
+       },
+       "metadata": {
+        "designer": {
+         "x": 0,
+         "y": 0
+        }
+       }
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 30,
+       "module": "builtin:BasicFeeder",
+       "version": 1,
+       "mapper": {
+        "array": "{{1.household_email_targets}}"
+       },
+       "filter": {
+        "name": "Send Brevo Email",
+        "conditions": [
+         [
+          {
+           "a": "{{1.meta_delivery_pref}}",
+           "o": "text:contain:ci",
+           "b": "Email"
+          },
+          {
+           "a": "{{length(1.household_email_targets)}}",
+           "o": "number:greater",
+           "b": "0"
+          }
+         ]
+        ]
+       },
+       "metadata": {
+        "designer": {
+         "x": 1500,
+         "y": 300
+        }
+       }
+      },
+      {
+       "id": 31,
+       "module": "sendinblue:SendEmail",
+       "version": 2,
+       "parameters": {
+        "__IMTCONN__": 12660743
+       },
+       "mapper": {
+        "to": [
+         {
+          "email": "{{30.value}}"
+         }
+        ],
+        "subject": "{{1.dispatch_email_subject}}",
+        "htmlContent": "{{1.dispatch_email_body_html}}",
+        "textContent": "{{1.dispatch_email_body_text}}",
+        "sender": {
+         "name": "{{1.meta_agent_name}} - {{1.meta_agency_name}}",
+         "email": "tim@foundersinsuranceagency.com"
+        },
+        "replyTo": {
+         "name": "{{1.meta_agent_name}}",
+         "email": "tim@foundersinsuranceagency.com"
+        }
+       },
+       "metadata": {
+        "designer": {
+         "x": 1800,
+         "y": 300
+        }
+       },
+       "onerror": [
+        {
+         "id": 33,
+         "module": "google-sheets:addRow",
+         "version": 2,
+         "parameters": {
+          "__IMTCONN__": 12660768
+         },
+         "mapper": {
+          "mode": "map",
+          "insertUnformatted": false,
+          "valueInputOption": "RAW",
+          "spreadsheetId": "1yJh-mT8U3JdJ7urUgXfj5dNVyyggyWfNHR4ZGaVLwVk",
+          "sheetId": "Dispatch_Log",
+          "tableFirstRow": "A1:Z1",
+          "values": {
+           "0": "{{1.meta_submission_id}}",
+           "1": "{{now}}",
+           "2": "Email",
+           "3": "{{30.value}}",
+           "4": "failed",
+           "5": "",
+           "6": "{{31.error.message}}"
+          }
+         },
+         "metadata": {
+          "designer": {
+           "x": 0,
+           "y": 0
+          }
+         }
+        },
+        {
+         "id": 34,
+         "module": "builtin:Ignore",
+         "version": 1,
+         "mapper": null,
+         "metadata": {
+          "designer": {
+           "x": 2100,
+           "y": 600
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": 32,
+       "module": "google-sheets:addRow",
+       "version": 2,
+       "parameters": {
+        "__IMTCONN__": 12660768
+       },
+       "mapper": {
+        "mode": "map",
+        "insertUnformatted": false,
+        "valueInputOption": "RAW",
+        "spreadsheetId": "1yJh-mT8U3JdJ7urUgXfj5dNVyyggyWfNHR4ZGaVLwVk",
+        "sheetId": "Dispatch_Log",
+        "tableFirstRow": "A1:Z1",
+        "values": {
+         "0": "{{1.meta_submission_id}}",
+         "1": "{{now}}",
+         "2": "Email",
+         "3": "{{30.value}}",
+         "4": "sent",
+         "5": "{{31.messageId}}",
+         "6": ""
+        }
+       },
+       "metadata": {
+        "designer": {
+         "x": 0,
+         "y": 0
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "metadata": {
+  "version": 1,
+  "scenario": {
+   "roundtrips": 1,
+   "maxErrors": 3,
+   "autoCommit": true,
+   "autoCommitTriggerLast": true,
+   "sequential": true,
+   "confidential": false,
+   "dataloss": false,
+   "dlq": false,
+   "freshVariables": false
+  },
+  "designer": {
+   "orphans": []
+  }
+ }
+}
