@@ -255,7 +255,7 @@
       flex-shrink: 0;
     }
 
-    .context-grid-fields { display: grid; grid-template-columns: 1fr 1fr 1.15fr 1.25fr 0.85fr; gap: 10px; margin-bottom: 12px; }
+    .context-grid-fields { display: grid; grid-template-columns: 1fr 1fr 1.15fr 1.25fr 0.85fr 0.95fr; gap: 10px; margin-bottom: 12px; }
     .context-grid-pills { display: grid; grid-template-columns: 1.05fr 1fr; gap: 13px; padding-top: 11px; border-top: 1px solid var(--border); }
     .context-county-row { display: grid; grid-template-columns: 1.15fr 1.25fr; gap: 13px; align-items: end; margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--border); }
     .county-cue-bar { margin-top: 9px; padding: 7px 11px; background: var(--navy-tint); border: 1px solid var(--navy-border); border-left: 3.5px solid var(--navy); border-radius: var(--radius-md); font-size: 12px; color: var(--navy); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -824,6 +824,11 @@
           <div class="field-group">
             <div class="label-row"><label for="appointment-date" class="field-label">Date</label></div>
             <input type="date" id="appointment-date" class="input" />
+          </div>
+          <div class="field-group">
+            <div class="label-row"><label for="quo-call-id" class="field-label">Quo Call ID (Optional)</label></div>
+            <input type="text" id="quo-call-id" class="input mono" placeholder="AC..." autocomplete="off" spellcheck="false" />
+            <p id="quo-call-id-note" class="opt-note">Links this record to the call recording &amp; transcript in Quo</p>
           </div>
         </div>
 
@@ -2736,6 +2741,7 @@
       const phone = parseUSPhone(dom.clientPhone.value);
       const email = dom.clientEmail.value.trim();
       const appointmentDate = dom.appointmentDate.value || getLocalTodayIso();
+      const quoCallId = dom.quoCallId.value.trim();
       const season = getSeasonContext(appointmentDate);
       const cy = season.currentYear, ry = season.reviewYear;
 
@@ -2919,6 +2925,7 @@
       /* --- 3. Flat-Prefixed Make.com JSON Payload (TIER 1 + TIER 2 ONLY — NO PHI) --- */
       const payload = {
         meta_submission_id: state.submissionId,
+        meta_quo_call_id: quoCallId,
         meta_timestamp: new Date().toISOString(),
         meta_location: state.location,
         meta_county: state.clientCounty,
@@ -3052,6 +3059,12 @@
         else { el.textContent = `${parsed.digits.length}/10 digits`; el.className = "badge badge-amber mono"; }
       };
       updatePhoneBadge(dom.e164Badge, phone);
+      const callId = payload.meta_quo_call_id;
+      const callIdLooksOff = Boolean(callId) && !/^AC[A-Za-z0-9]+$/.test(callId);
+      dom.quoCallIdNote.textContent = callIdLooksOff
+        ? "Quo call IDs start with \"AC\" — check you copied the call ID"
+        : "Links this record to the call recording & transcript in Quo";
+      dom.quoCallIdNote.classList.toggle("is-required", callIdLooksOff);
       updatePhoneBadge(dom.repE164Badge, repPhone);
 
       // Q1 Follow-Up Badge
@@ -3490,7 +3503,7 @@
        dom.currentCoverageNotes, dom.medigapCarrier, dom.medigapApproxRate, dom.medigapUwNote,
        dom.stageANotes, dom.customPriorityInput, dom.dealBreakersText, dom.stageDNotes,
        dom.planSelected, dom.selectedPlanMoop, dom.keyTradeoffs, dom.hipCarrier, dom.hipDailyBenefit,
-       dom.hipEffectiveDate, dom.hipInterestNote, dom.hipExistingCarrier, dom.printOnlyNotes]
+       dom.hipEffectiveDate, dom.hipInterestNote, dom.hipExistingCarrier, dom.printOnlyNotes, dom.quoCallId]
         .forEach((el) => { el.value = ""; });
 
       dom.appointmentDate.value = getLocalTodayIso();
@@ -3584,6 +3597,7 @@
         settingIncludePromisePrintEmail: id("setting-include-promise-print-email"),
         settingIncludePromiseSms: id("setting-include-promise-sms"),
         settingIncludeTpmoSms: id("setting-include-tpmo-sms"),
+        quoCallId: id("quo-call-id"), quoCallIdNote: id("quo-call-id-note"),
         smsConsentWrap: id("sms-consent-wrap"), smsConsentCb: id("sms-consent-cb"), errSmsConsent: id("err-sms-consent"),
         settingIncludeConfPrint: id("setting-include-conf-print"),
         btnResetCountyTpmo: id("btn-reset-county-tpmo"), countyTpmoTbody: id("county-tpmo-tbody"),
@@ -3796,7 +3810,7 @@
       dom.btnAddPassed.addEventListener("click", () => addPassedPlanRow());
 
       // Live Input Sync
-      [dom.clientFirstName, dom.clientLastName, dom.clientEmail, dom.appointmentDate, dom.under65Cb, dom.smsConsentCb,
+      [dom.clientFirstName, dom.clientLastName, dom.clientEmail, dom.appointmentDate, dom.under65Cb, dom.smsConsentCb, dom.quoCallId,
        dom.spouseName, dom.spousePrimaryDm, dom.repName, dom.repRelationship, dom.repEmail,
        dom.t65PartBMonth, dom.t65CancelPriorCb, dom.tflReviewedCb, dom.retireeVerifiedCb,
        dom.currentCarrier, dom.currentPlanName, dom.currentPdpName, dom.currentCoverageNotes,
