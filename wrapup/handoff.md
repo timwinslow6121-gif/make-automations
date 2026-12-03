@@ -9,11 +9,20 @@
 `wrapup.html` is a zero-dependency, single-file HTML/CSS/Vanilla JS web app designed to run locally on a Chromebook (or private bookmark) across multiple pharmacy locations. When the agent clicks **Log & Send Summary** (or **Save & Clone for Spouse**), it sends a single HTTP `POST` request (`Content-Type: application/json`) to a **Make.com Custom Webhook**.
 
 ### Mandatory Privacy / Compliance Firewall (Already Enforced in `wrapup.html`)
-1. **Tier 1 — Client-Facing Output:** Plain-English coverage recap, priorities, plans passed on, selected plan, Second-Opinion Promise, and active TPMO disclaimer. Routed to Quo SMS, Brevo Email, and `@media print`.
-2. **Tier 2 — Internal CRM & Cross-Sell Pipeline:** Discovery triggers (Stage A), client hesitations (Stage D), CMS POA authority checks, household spouse links, Free-PDP Medigap underwriting status, HIP/ancillary pitch outcomes, SAR GI offer logs, and Q1 callback queues. **Sent in the Make.com JSON payload only** — never printed, texted, or emailed.
+1. **Tier 1 — Client-Facing Output:** Plain-English coverage recap, priorities, plans passed on, selected plan, Second-Opinion Promise, and active TPMO disclaimer. Routed to Brevo Email and `@media print`, and to Quo SMS (the SMS carries the TPMO disclaimer when **Settings → Include TPMO disclaimer in Quo SMS** is on, which is the default; it adds ~2 segments).
+2. **Tier 2 — Internal CRM & Cross-Sell Pipeline:** Discovery triggers (Stage A), client hesitations (Stage D), CMS POA authority checks, household spouse links, Free-PDP Medigap underwriting status, HIP/ancillary pitch outcomes, SAR GI offer logs, and Q1 callback queues. **Sent in the Make.com JSON payload and logged to Google Sheets** — never printed, texted, or emailed to the client. The in-app labels for these fields say "CRM Only — Logged to Make/Sheets, Never Sent to Client".
 3. **Tier 3 — Print-Only Local PHI (`#print-only-notes`):** Specific prescription names, dosages, or doctor notes. Rendered **only** inside `@media print`. **Never** stored in `localStorage` and **never** transmitted to Make.com, Google Sheets, Quo, or Brevo.
 
 > **Instruction for Claude Code:** Preserve this three-tier separation. Do not add `#print-only-notes` or any `*_internal` / `pipeline_*` fields to Quo SMS or Brevo Email bodies.
+
+### What Tier 2 still contains (vendor review)
+The payload has no prescription names, but it does carry health-adjacent and financial-eligibility data that will sit in Make's execution logs and in Google Sheets:
+* `discovery_stage_a_triggers_internal` (can include "New diagnosis or medication")
+* `pipeline_medigap_uw_status` / `pipeline_medigap_uw_note` / `pipeline_do_not_repitch_medigap` (underwriting outcome, including "Uninsurable")
+* `compliance_medicaid_lis_level` (Medicaid / LIS status)
+* Free-text notes: `discovery_stage_a_notes_internal`, `discovery_stage_d_openness_internal`, `current_coverage_notes`, `decision_tradeoffs_next_steps`, `discovery_deal_breakers`
+
+Before go-live, confirm you are comfortable with Make, Google Workspace, Quo, and Brevo holding this data (including whether a BAA is needed with any of them), and set Make's execution-log retention to the shortest period that still lets you debug.
 
 ---
 
@@ -29,11 +38,12 @@ Make.com **must** filter out test pings before writing to Google Sheets or trigg
 }
 ```
 
-### 2.2 Production Submission Payload (Full Schema Sample)
-Use this sample JSON with Make.com's **Redetermine data structure** (or via `curl` / Make API blueprint creation) so all 85+ fields are typed immediately:
+### 2.2 Production Submission Payload (Full Schema Sample — 102 fields)
+Use this sample JSON with Make.com's **Redetermine data structure** so all fields are typed immediately. Numeric fields are filled with numbers (not `null`) on purpose, so Make types them as numbers; in real submissions they can be `null`.
 
 ```json
 {
+  "meta_submission_id": "e9ac005c-7bef-43a3-a0e9-8d42d3de3987",
   "meta_timestamp": "2026-12-02T21:45:00.000Z",
   "meta_location": "Cannon Main (South)",
   "meta_county": "Cabarrus County, NC",
@@ -66,6 +76,7 @@ Use this sample JSON with Make.com's **Redetermine data structure** (or via `cur
 
   "current_enrollment_context": "Plan Discontinued (SAR)",
   "current_plan_type": "MAPD",
+  "current_coverage_line": "Plan Discontinued (SAR) - MAPD - Humana Gold Plus H1036 - +VA",
   "current_carrier": "Humana",
   "current_plan_name": "Gold Plus H1036",
   "current_pdp_name": "",
@@ -73,9 +84,11 @@ Use this sample JSON with Make.com's **Redetermine data structure** (or via `cur
   "current_coverage_notes": "Plan discontinuing 12/31",
 
   "compliance_under_65": false,
-  "compliance_tpmo_source": "signature",
-  "compliance_tpmo_org_count": null,
-  "compliance_tpmo_product_count": null,
+  "compliance_sms_consent": true,
+  "compliance_tpmo_in_sms": true,
+  "compliance_tpmo_source": "county",
+  "compliance_tpmo_org_count": 6,
+  "compliance_tpmo_product_count": 40,
   "compliance_sar_gi_medigap_offered": "Offered — Client Chose MAPD",
   "compliance_t65_part_b_effective": "",
   "compliance_t65_medigap_oep_ends": "",
@@ -113,7 +126,7 @@ Use this sample JSON with Make.com's **Redetermine data structure** (or via `cur
   "pipeline_medigap_aor_status": "",
   "pipeline_medigap_carrier": "",
   "pipeline_medigap_letter": "",
-  "pipeline_medigap_approx_rate": null,
+  "pipeline_medigap_approx_rate": 182.5,
   "pipeline_medigap_uw_status": "",
   "pipeline_medigap_uw_note": "",
   "pipeline_medigap_callback_month": "",
@@ -138,71 +151,98 @@ Use this sample JSON with Make.com's **Redetermine data structure** (or via `cur
   "pipeline_q1_followup_needed": true,
   "pipeline_q1_tasks_csv": "HIP Outreach (Jan)",
 
-  "dispatch_sms_body": "Hi Sarah Henderson, here is the 2027 Medicare summary we reviewed today for Margaret:...",
-  "dispatch_email_subject": "2027 Medicare Plan Summary for Margaret — Founders Insurance Agency",
-  "dispatch_email_body_text": "Hi Sarah Henderson,\n\nThank you for sitting down with me today...",
+  "dispatch_sms_body": "Hi Margaret & Sarah, great meeting today! Your 2027 Medicare recap:\n...\nReply STOP to opt out.",
+  "dispatch_email_subject": "Your 2027 Medicare Plan Summary — Founders Insurance Agency",
+  "dispatch_email_body_text": "Hi Margaret and Sarah,\n\nThank you for sitting down with me today...",
+  "dispatch_email_body_html": "<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1E293B;\"><p style=\"margin:0 0 10px;\">Hi Margaret and Sarah,</p>...</div>",
   "dispatch_tpmo_disclaimer": "We do not offer every plan available in your area...",
   "dispatch_confidentiality_notice": "This message and any attachments may contain confidential or private information..."
 }
 ```
 
 ### Key Field Notes for Make.com Mapping
+* `meta_submission_id` is a UUID that identifies one client record. It stays the same if the agent retries after a failed send (so Make can drop a duplicate), and changes when the agent deliberately resends, clones for a spouse, or resets the form. Use it as the primary key in Sheets and later in PostgreSQL.
 * `meta_delivery_pref` is always one of 4 exact strings: `"Print Only"`, `"SMS (Quo)"`, `"Email (Brevo)"`, or `"Both (SMS + Email)"`.
 * `household_sms_targets` is an array of pre-validated **E.164** strings (`+1XXXXXXXXXX`). It may contain 0, 1, or 2 numbers (when `Authorized Rep / POA` + `Both` is chosen).
 * `household_email_targets` is an array of 0, 1, or 2 email addresses.
+* When the recap goes to **both** the beneficiary and the rep, one message body is sent to both, so the greeting addresses both ("Hi Margaret & Sarah"). Rep-only recaps address the rep; beneficiary-only recaps address the beneficiary.
+* `compliance_sms_consent` is `true` only when SMS was chosen **and** the agent ticked the consent box. The app blocks SMS sends without it; Branch B also checks it (belt and braces).
+* `dispatch_email_body_html` uses **inline hex styles only** (no CSS classes or `var(--…)` tokens), so it renders correctly in Brevo, Gmail, and Outlook.
+* Client-facing years and deadlines are derived from `meta_appointment_date`: Oct–Dec appointments review next year's coverage; "before Dec 7" appears only Oct 15–Dec 7, "before Mar 31" only Jan 1–Mar 31, and no deadline otherwise. The Part D cap in the M3P note comes from `PART_D_OOP_CAP` in `wrapup.html` — update it each fall.
 * All scalar Google Sheets fields use `snake_case` names so they map cleanly to PostgreSQL tables in Founders Portal later.
-* **Optional 1-Line HTML Enhancement:** Currently `wrapup.html` sends `dispatch_email_body_text` (plain text) in `payload`, while rendering `emailBodyHtml` in the UI preview. If you want Brevo to send the exact formatted HTML directly without maintaining a separate Brevo template, add `dispatch_email_body_html: emailBodyHtml,` right after `dispatch_email_body_text` inside `compileAll()` in `wrapup.html`.
 
 ---
 
 ## 3. Google Sheets Setup (Founders Workspace)
 
-Create one Google Sheet named **`Founders_Meeting_Summaries_2027`** with **two tabs**.
+Create one Google Sheet named **`Founders_Meeting_Summaries_2027`** with **three tabs**. Paste each comma-separated header row into Row 1, then use **Data → Split text to columns** (or import as CSV).
 
 ### Tab 1: `AEP_Meeting_Summaries` (Master Log — Every Real Submission)
-Paste this tab-separated header row into Row 1 (`A1` onward) or import as CSV:
+The last three columns are a record of exactly what was sent to the client.
 
 ```text
-meta_timestamp,meta_appointment_date,meta_location,meta_county,meta_state,meta_delivery_pref,meta_agent_name,client_first_name,client_last_name,client_full_name,client_phone_e164,client_email,household_party_type,household_group_id,household_spouse_name,household_is_primary_dm,household_rep_name,household_rep_relationship,household_rep_phone_e164,household_rep_email,household_recap_recipient,household_cms_authority_internal,current_enrollment_context,current_plan_type,current_carrier,current_plan_name,current_pdp_name,current_secondary_coverage_csv,current_coverage_notes,compliance_under_65,compliance_tpmo_source,compliance_tpmo_org_count,compliance_tpmo_product_count,compliance_sar_gi_medigap_offered,compliance_t65_part_b_effective,compliance_t65_medigap_oep_ends,compliance_t65_creditable_drug,compliance_t65_cancel_prior_reminder_sent,compliance_va_fills_outside_rx,compliance_tfl_coordination_reviewed,compliance_retiree_plan_impact_verified,compliance_medicaid_lis_level,compliance_m3p_discussed,compliance_m3p_note_included,discovery_stage_a_triggers_internal,discovery_stage_a_notes_internal,discovery_priorities_formatted,discovery_deal_breakers,discovery_stage_d_openness_internal,decision_plans_passed_on_text,decision_outcome,decision_selected_plan_type,decision_plan_selected,decision_selected_moop_internal,decision_retention_anoc_reviewed,decision_retention_doctors_confirmed,decision_retention_pharmacy_confirmed,decision_tradeoffs_next_steps,pipeline_free_pdp_opportunity,pipeline_medigap_aor_status,pipeline_medigap_carrier,pipeline_medigap_letter,pipeline_medigap_approx_rate,pipeline_medigap_uw_status,pipeline_medigap_uw_note,pipeline_medigap_callback_month,pipeline_do_not_repitch_medigap,pipeline_medigap_dvh_interest,pipeline_hip_applicable,pipeline_hip_high_exposure,pipeline_hip_pitch_status,pipeline_hip_carrier,pipeline_hip_daily_benefit,pipeline_hip_riders_csv,pipeline_hip_effective_date,pipeline_hip_decline_reasons_csv,pipeline_hip_existing_carrier,pipeline_hip_interest_note,pipeline_hip_followup_month,pipeline_anc_dvh_status,pipeline_anc_cancer_status,pipeline_anc_life_status,pipeline_q1_followup_needed,pipeline_q1_tasks_csv
+meta_submission_id,meta_timestamp,meta_appointment_date,meta_location,meta_county,meta_state,meta_delivery_pref,meta_agent_name,client_first_name,client_last_name,client_full_name,client_phone_e164,client_email,household_party_type,household_group_id,household_spouse_name,household_is_primary_dm,household_rep_name,household_rep_relationship,household_rep_phone_e164,household_rep_email,household_recap_recipient,household_cms_authority_internal,current_enrollment_context,current_plan_type,current_carrier,current_plan_name,current_pdp_name,current_secondary_coverage_csv,current_coverage_notes,compliance_under_65,compliance_sms_consent,compliance_tpmo_in_sms,compliance_tpmo_source,compliance_tpmo_org_count,compliance_tpmo_product_count,compliance_sar_gi_medigap_offered,compliance_t65_part_b_effective,compliance_t65_medigap_oep_ends,compliance_t65_creditable_drug,compliance_t65_cancel_prior_reminder_sent,compliance_va_fills_outside_rx,compliance_tfl_coordination_reviewed,compliance_retiree_plan_impact_verified,compliance_medicaid_lis_level,compliance_m3p_discussed,compliance_m3p_note_included,discovery_stage_a_triggers_internal,discovery_stage_a_notes_internal,discovery_priorities_formatted,discovery_deal_breakers,discovery_stage_d_openness_internal,decision_plans_passed_on_text,decision_outcome,decision_selected_plan_type,decision_plan_selected,decision_selected_moop_internal,decision_retention_anoc_reviewed,decision_retention_doctors_confirmed,decision_retention_pharmacy_confirmed,decision_tradeoffs_next_steps,pipeline_free_pdp_opportunity,pipeline_medigap_aor_status,pipeline_medigap_carrier,pipeline_medigap_letter,pipeline_medigap_approx_rate,pipeline_medigap_uw_status,pipeline_medigap_uw_note,pipeline_medigap_callback_month,pipeline_do_not_repitch_medigap,pipeline_medigap_dvh_interest,pipeline_hip_applicable,pipeline_hip_high_exposure,pipeline_hip_pitch_status,pipeline_hip_carrier,pipeline_hip_daily_benefit,pipeline_hip_riders_csv,pipeline_hip_effective_date,pipeline_hip_decline_reasons_csv,pipeline_hip_existing_carrier,pipeline_hip_interest_note,pipeline_hip_followup_month,pipeline_anc_dvh_status,pipeline_anc_cancer_status,pipeline_anc_life_status,pipeline_q1_followup_needed,pipeline_q1_tasks_csv,dispatch_sms_body,dispatch_email_subject,dispatch_email_body_text
 ```
 
 ### Tab 2: `Q1_CrossSell_Queue` (Actionable Jan–Mar Call List)
 Only populated when `pipeline_q1_followup_needed` is `true`.
 
 ```text
-meta_appointment_date,meta_location,meta_county,client_full_name,client_phone_e164,client_email,household_party_type,household_rep_name,household_rep_phone_e164,pipeline_q1_tasks_csv,pipeline_free_pdp_opportunity,pipeline_medigap_carrier,pipeline_medigap_letter,pipeline_medigap_approx_rate,pipeline_medigap_uw_status,pipeline_medigap_uw_note,pipeline_medigap_callback_month,pipeline_medigap_dvh_interest,pipeline_hip_high_exposure,decision_selected_moop_internal,pipeline_hip_pitch_status,pipeline_hip_followup_month,pipeline_hip_interest_note,pipeline_anc_dvh_status,pipeline_anc_cancer_status,pipeline_anc_life_status,q1_outreach_status
+meta_submission_id,meta_appointment_date,meta_location,meta_county,client_full_name,client_phone_e164,client_email,household_party_type,household_rep_name,household_rep_phone_e164,pipeline_q1_tasks_csv,pipeline_free_pdp_opportunity,pipeline_medigap_carrier,pipeline_medigap_letter,pipeline_medigap_approx_rate,pipeline_medigap_uw_status,pipeline_medigap_uw_note,pipeline_medigap_callback_month,pipeline_medigap_dvh_interest,pipeline_hip_high_exposure,decision_selected_moop_internal,pipeline_hip_pitch_status,pipeline_hip_followup_month,pipeline_hip_interest_note,pipeline_anc_dvh_status,pipeline_anc_cancer_status,pipeline_anc_life_status,q1_outreach_status
 ```
 *(Leave `q1_outreach_status` set to `"Pending"` in Make.com so Tim can filter open vs. completed calls in Q1.)*
+
+### Tab 3: `Dispatch_Log` (One Row per SMS/Email Attempt)
+Written by Make after each Quo/Brevo send (success or failure), so you can prove what was delivered and spot failures.
+
+```text
+meta_submission_id,logged_at,channel,recipient,status,provider_message_id,error_message
+```
 
 ---
 
 ## 4. Make.com Scenario Architecture
 
-Build **one scenario** named **`Founders — Plan Summary & Q1 Pipeline`** following this exact flow:
+Build **one scenario** named **`Founders — Plan Summary & Q1 Pipeline`** following this flow:
 
 ```text
 [1. Custom Webhook]
         │
-        ├── (Filter 0: `test` does not exist)
+        ├── (Filter 0: `meta_timestamp` exists → ignores test pings)
+        ▼
+[1a. Data Store: Get a Record (key = meta_submission_id)]
+        │
+        ├── (Filter 0b: record does not exist → ignores duplicate retries)
+        ▼
+[1b. Data Store: Add/Replace a Record (key = meta_submission_id)]
         ▼
 [2. Google Sheets: Add Row -> AEP_Meeting_Summaries]
         │
         ▼
 [3. Router]
    ├── Branch A (Q1 Follow-Up Queue) ──> [4A. Google Sheets: Add Row -> Q1_CrossSell_Queue]
-   ├── Branch B (Quo SMS Dispatch)   ──> [4B. Iterator: household_sms_targets[]] ──> [5B. Quo Send SMS]
-   └── Branch C (Brevo Email)        ──> [4C. Iterator: household_email_targets[]] ──> [5C. Brevo Send Email]
+   ├── Branch B (Quo SMS Dispatch)   ──> [4B. Iterator: household_sms_targets[]] ──> [5B. Quo Send SMS] ──> [6B. Sheets: Add Row -> Dispatch_Log]
+   └── Branch C (Brevo Email)        ──> [4C. Iterator: household_email_targets[]] ──> [5C. Brevo Send Email] ──> [6C. Sheets: Add Row -> Dispatch_Log]
 ```
 
 ### Module 1: Webhooks → Custom Webhook
 1. Create a new webhook named `Founders Wrap-Up Webhook`.
 2. Copy the generated `https://hook.<region>.make.com/...` URL.
-3. Click **Redetermine data structure**, then send the sample JSON in Section 2.2 via `curl` (or paste into `wrapup.html` Settings and submit a test client) so Make learns all fields and array types (`household_sms_targets[]`, `household_email_targets[]`).
+3. Click **Redetermine data structure**, then send the sample JSON in Section 2.2 via `curl` (or paste the URL into `wrapup.html` Settings and submit a test client) so Make learns all fields and array types (`household_sms_targets[]`, `household_email_targets[]`).
 
-### Filter 0 (Between Module 1 and Module 2 — Ignore Test Pings)
+> **What a green toast means:** Make answers HTTP 200 as soon as it receives the request — even if the scenario is off (it queues) or fails later. The app therefore says "Received by Make.com… check the scenario's run history to confirm delivery." `Dispatch_Log` is the real delivery record.
+
+### Filter 0 (Between Module 1 and 1a — Ignore Test Pings)
 * **Label:** `Ignore Test Pings`
-* **Condition:** `1.test` → **Basic operators: Does not exist** *(OR `1.test` ≠ `true`)*
-* *Why:* Clicking **Test Webhook** in `wrapup.html` sends `{ "test": true, ... }`. Make will immediately return HTTP `200 Accepted` to confirm connectivity without logging junk rows or texting anyone.
+* **Condition:** `1.meta_timestamp` → **Basic operators: Exists**
+* *Why:* The test ping (`{ "test": true, ... }`) has no `meta_timestamp`. Filtering on a field that **is** in the learned data structure is more reliable than filtering on `test`, which is not in the structure learned from Section 2.2 and may not be selectable in the filter UI.
+
+### Modules 1a / 1b + Filter 0b — Duplicate Guard
+* Create a Data Store `wrapup_submissions` (key = text; one field `received_at`).
+* **1a:** Data Store → **Get a Record**, Key = `{{1.meta_submission_id}}`.
+* **Filter 0b:** `Ignore Duplicate Retries` — `1a.received_at` → **Does not exist**.
+* **1b:** Data Store → **Add/Replace a Record**, Key = `{{1.meta_submission_id}}`, `received_at` = `{{now}}`.
+* *Why:* If a send times out in the browser but Make actually received it, the agent's retry carries the same `meta_submission_id` and is dropped here, so the client is not texted twice. A deliberate resend (after the app's "already sent" confirmation) gets a new ID and goes through.
 
 ### Module 2: Google Sheets → Add a Row (`AEP_Meeting_Summaries`)
 * **Spreadsheet:** `Founders_Meeting_Summaries_2027`
@@ -224,17 +264,18 @@ Build **one scenario** named **`Founders — Plan Summary & Q1 Pipeline`** follo
 * **Conditions (AND):**
   1. `1.meta_delivery_pref` → **Text: Contains (case insensitive)** → `SMS`
   2. `length(1.household_sms_targets)` → **Numeric: Greater than** → `0`
+  3. `1.compliance_sms_consent` → **Boolean: Equal to** → `true`
 * **Module 4B:** Flow Control → **Iterator**
   * **Array:** `1.household_sms_targets`
-* **Module 5B:** **Quo (OpenPhone) → Send a Text Message (SMS)** *(Preferred native app)*
+* **Module 5B:** **Quo (OpenPhone) → Send a Text Message (SMS)** *(preferred if Make lists a native Quo/OpenPhone app — verify in the Make app directory)*
   * **Connection:** Quo API Key (from Quo `Settings → Workspace → API`).
   * **From:** Select Tim's registered 10DLC Founders Insurance Quo number (e.g., `+1704...`).
   * **To:** `4B.value` (already E.164 formatted by `wrapup.html`).
-  * **Content / Message:** `1.dispatch_sms_body`
-* **Fallback (if using Make's HTTP → Make a Request module instead of the native Quo app):**
+  * **Content / Message:** `1.dispatch_sms_body` (already includes the TPMO disclaimer when enabled, and ends with `Reply STOP to opt out.`)
+* **Fallback (if using Make's HTTP → Make a Request module instead of a native app):**
   * **URL:** `https://api.openphone.com/v1/messages`
   * **Method:** `POST`
-  * **Headers:** `Authorization: <QUO_API_KEY>` (note: OpenPhone/Quo API uses raw key without `Bearer ` prefix — verify in Quo API docs), `Content-Type: application/json`
+  * **Headers:** `Authorization: <QUO_API_KEY>` (OpenPhone/Quo uses the raw key without a `Bearer ` prefix — verify in Quo API docs), `Content-Type: application/json`
   * **Body:**
     ```json
     {
@@ -243,9 +284,11 @@ Build **one scenario** named **`Founders — Plan Summary & Q1 Pipeline`** follo
       "to": ["{{4B.value}}"]
     }
     ```
+* **Module 6B:** Google Sheets → Add a Row → `Dispatch_Log`: `meta_submission_id`=`{{1.meta_submission_id}}`, `logged_at`=`{{now}}`, `channel`=`SMS`, `recipient`=`{{4B.value}}`, `status`=`sent`, `provider_message_id`= the message ID from 5B's output.
+* **Error handler on 5B:** right-click 5B → **Add error handler** → Google Sheets Add Row → `Dispatch_Log` with `status`=`failed` and `error_message`=`{{error.message}}`, then **Resume/Ignore** so the other recipient and Branch C still run.
 * **Quo Prerequisites:**
-  * Active US Carrier Registration (A2P 10DLC) on the sending number.
-  * Positive prepaid API messaging balance in Quo ($0.01/outgoing segment; standard wrap-up is ~3–5 segments = $0.03–$0.05).
+  * Active US Carrier Registration (A2P 10DLC) on the sending number. The campaign's opt-in description should match how consent is collected: the agent asks in person and ticks the **SMS consent** box, which is logged as `compliance_sms_consent`.
+  * Positive prepaid API messaging balance in Quo (check current per-segment pricing; the app's segment counter assumes $0.01/segment).
 
 #### Branch C — Brevo Transactional Email Dispatch
 * **Filter Label:** `Send Brevo Email`
@@ -259,8 +302,9 @@ Build **one scenario** named **`Founders — Plan Summary & Q1 Pipeline`** follo
   * **Reply-To:** Tim's direct reply inbox.
   * **To Email:** `4C.value`
   * **Subject:** `{{1.dispatch_email_subject}}`
-  * **Option 1 (Fastest — Direct HTML):** Add `dispatch_email_body_html: emailBodyHtml` to `payload` in `wrapup.html` (1 line) and map `HTML Content` = `{{1.dispatch_email_body_html}}` and `Text Content` = `{{1.dispatch_email_body_text}}`.
-  * **Option 2 (Brevo Template):** Create a branded Brevo template using params `client_first_name`, `current_coverage_line`, `discovery_priorities_formatted`, `discovery_deal_breakers`, `decision_plans_passed_on_text`, `decision_plan_selected`, `decision_tradeoffs_next_steps`, `dispatch_tpmo_disclaimer`, and `dispatch_confidentiality_notice`. *(Option 1 is recommended because `wrapup.html` already dynamically adjusts greetings for Authorized Reps, Staying-on-Current-Plan wording, SAR notices, T-65 cancel-prior reminders, M3P explainers, and the Second-Opinion Promise.)*
+  * **Option 1 (Recommended — Direct HTML):** `HTML Content` = `{{1.dispatch_email_body_html}}`, `Text Content` = `{{1.dispatch_email_body_text}}`. The HTML is inline-styled and already adjusts greetings for Authorized Reps, Staying-on-Current-Plan wording, SAR notices, T-65 cancel-prior reminders, M3P explainers, and the Second-Opinion Promise.
+  * **Option 2 (Brevo Template):** Create a branded Brevo template using params `client_first_name`, `current_coverage_line`, `discovery_priorities_formatted`, `discovery_deal_breakers`, `decision_plans_passed_on_text`, `decision_plan_selected`, `decision_tradeoffs_next_steps`, `dispatch_tpmo_disclaimer`, and `dispatch_confidentiality_notice` (all present in the payload). You would have to re-create the conditional wording yourself.
+* **Module 6C + error handler:** same as 6B with `channel`=`Email`, `recipient`=`{{4C.value}}`, `provider_message_id`= Brevo's `messageId`.
 
 ---
 
@@ -268,33 +312,42 @@ Build **one scenario** named **`Founders — Plan Summary & Q1 Pipeline`** follo
 
 You have two options to set the webhook URL in `wrapup.html`:
 1. **Runtime (`localStorage` — Best for quick testing):** Open `wrapup.html` → click **Settings** in the top-right header → paste the Make.com Webhook URL → click **Save Settings** → click **Test Webhook**.
-2. **Hardcoded Default (Best across multiple devices/browsers):** Edit line ~585 of `wrapup.html`:
+2. **Hardcoded Default (Best across multiple devices/browsers):** In `wrapup.html`, search for `DEFAULT_WEBHOOK_URL` (top of the `<script>` block) and set:
    ```js
    const DEFAULT_WEBHOOK_URL = "https://hook.us1.make.com/YOUR_ACTUAL_WEBHOOK_ID";
    ```
 
 ### Browser / CORS Note
-* Make.com custom webhooks natively respond with CORS headers (`Access-Control-Allow-Origin: *`), so browser `fetch()` calls work from both hosted URLs and local `file://` bookmarks on ChromeOS.
-* If any browser security policy blocks `POST` from `file://`, either host `wrapup.html` behind a private URL on the Founders VPS (e.g., behind Basic Auth/Tailscale) or serve it locally.
+* Because the app sends `Content-Type: application/json`, the browser makes a CORS preflight request first. Make webhooks are expected to allow this, but **confirm it** by clicking **Test Webhook** from the exact place the agents will open the tool (the `file://` bookmark on the Chromebook, or the hosted URL).
+* If the test fails with a network/CORS error, host `wrapup.html` behind a private URL on the Founders VPS (e.g., behind Basic Auth/Tailscale) and test again.
 
 ---
 
 ## 6. End-to-End Verification Checklist (Run Before Go-Live)
 
-1. **Test Ping Isolation:** Click **Test Webhook** in `wrapup.html` Settings. Verify green toast appears, Make execution succeeds, and **0 rows** are added to Google Sheets.
+1. **Test Ping Isolation:** Click **Test Webhook** in `wrapup.html` Settings. Verify green toast appears, Make execution stops at Filter 0, and **0 rows** are added to Google Sheets.
 2. **Print-Only Audit Log:** Select `Print Only`, enter a dummy client (leave Phone & Email blank), add a note in **Print-Only Private Notes (PHI)**, and click **Log & Send Summary**. Verify:
    * Row appears in `AEP_Meeting_Summaries`.
    * Branch B (Quo) and Branch C (Brevo) do **not** execute.
    * Print-Only PHI text does **not** appear anywhere in the Make execution log or Google Sheet.
-3. **Authorized Rep (`Both`) Dual Dispatch:** Set Party = `Authorized Rep / POA`, Delivery = `Both (SMS + Email)`, Recipient = `Both`, using two of Tim's test phone numbers/emails. Verify Iterator sends 2 SMS messages and 2 emails with the Rep-oriented greeting (`"Hi [Rep Name], here is the 2027 Medicare summary we reviewed today for [Client]..."`).
-4. **Spouse Clone Flow:** Set Party = `Spouse Manages Both`, enter Spouse Name, click **Save & Clone for Spouse**. Verify Spouse 1 logs with a generated `HH-XXXXXX` `household_group_id`, and Spouse 2 inherits the exact same `household_group_id`, county, contact info, and shared priorities while clearing individual plan/medical fields.
-5. **Q1 Pipeline Routing:** Submit a `Medigap + PDP` client marked `Outside Agent / Direct (Free PDP)` + `Likely Insurable (Shop Q1)`, and an `MAPD` client with MOOP `7500` + HIP `Pitched — Call Back Q1`. Verify both populate `AEP_Meeting_Summaries` **and** appear in `Q1_CrossSell_Queue` with `q1_outreach_status = Pending`.
+3. **SMS Consent Gate:** Choose `SMS (Quo)` and click **Log & Send Summary** without ticking the SMS consent box. Verify the app blocks the send and highlights the consent box. Tick it and send; verify the SMS ends with `Reply STOP to opt out.` and the row shows `compliance_sms_consent = TRUE`.
+4. **Authorized Rep (`Both`) Dual Dispatch:** Set Party = `Authorized Rep / POA`, Delivery = `Both (SMS + Email)`, Recipient = `Both`, using two of Tim's test phone numbers/emails. Verify the Iterator sends 2 SMS messages and 2 emails greeting both people (`"Hi [Client] & [Rep first name], great meeting today!..."`), and `Dispatch_Log` gets 4 rows. Repeat with Recipient = `Send to Rep` and verify the rep-oriented greeting (`"Hi [Rep Name], here is the 2027 Medicare summary we reviewed today for [Client]..."`).
+5. **Duplicate-Send Guard:** After a successful send, click **Log & Send Summary** again (button reads "Sent ✓ — Send Again?"). Verify a confirmation appears; **Cancel** sends nothing. Then, in Make, replay the original execution (same `meta_submission_id`) and verify Filter 0b stops it.
+6. **Spouse Clone Flow:** Set Party = `Spouse Manages Both`, enter Spouse Name, click **Save & Clone for Spouse**. Verify Spouse 1 logs with a generated `HH-XXXXXX` `household_group_id`, and Spouse 2 inherits the exact same `household_group_id`, county, contact info, and shared priorities while clearing individual plan/medical fields, the SMS consent box, and the submission ID. With **no** webhook configured, verify the app asks before clearing Spouse 1.
+7. **Q1 Pipeline Routing:** Submit a `Medigap + PDP` client marked `Outside Agent / Direct (Free PDP)` + `Likely Insurable (Shop Q1)`, and an `MAPD` client with MOOP `7500` + HIP `Pitched — Call Back Q1`. Verify both populate `AEP_Meeting_Summaries` **and** appear in `Q1_CrossSell_Queue` with `q1_outreach_status = Pending`.
+8. **Season Wording:** Set the appointment date to a February date and verify the SMS says "before Mar 31"; set it to a September date and verify no deadline appears.
 
 ---
 
 ## 7. Quick Handoff Tasks for Claude Code (Optional Upgrades)
 
-If handing this folder (`wrapup.html` + `handoff.md`) directly to Claude Code, here are the highest-value optional tasks it can execute immediately:
-1. **Add `dispatch_email_body_html`** to the `payload` object in `wrapup.html` (1 line inside `compileAll()`) so Brevo receives the exact rendered HTML email preview without needing a separate Brevo template.
+1. ~~**Add `dispatch_email_body_html`** to the payload~~ — **Done.** The HTML is now inline-styled and safe for Brevo.
 2. **Generate a Make.com Scenario Blueprint JSON** (or configure via Make MCP/API) using the exact modules, filters, and mappings in Section 4.
-3. **Post-AEP PostgreSQL Migration Script:** Write a Python/Node import script that reads `AEP_Meeting_Summaries` and `Q1_CrossSell_Queue` into **Founders Portal** PostgreSQL tables using `household_group_id` to link spouses and `pipeline_do_not_repitch_medigap` to set permanent underwriting suppression flags.
+3. **Post-AEP PostgreSQL Migration Script:** Write a Python/Node import script that reads `AEP_Meeting_Summaries`, `Q1_CrossSell_Queue`, and `Dispatch_Log` into **Founders Portal** PostgreSQL tables, using `meta_submission_id` as the primary key, `household_group_id` to link spouses, and `pipeline_do_not_repitch_medigap` to set permanent underwriting suppression flags.
+
+---
+
+## 8. Changelog (this revision)
+
+* `wrapup.html`: added `meta_submission_id`, duplicate-send confirmation, SMS consent checkbox + `compliance_sms_consent`, `Reply STOP to opt out.` line, optional TPMO disclaimer in SMS (`compliance_tpmo_in_sms`, on by default), `current_coverage_line`, inline-styled `dispatch_email_body_html`, date-aware years/deadlines, a joint greeting when the recap goes to both beneficiary and rep, a confirmation before cloning without a webhook, honest "Received by Make" toasts, and corrected "CRM only" field labels.
+* Handoff: Filter 0 now checks `meta_timestamp`; added the duplicate guard, `Dispatch_Log` tab and error handlers, consent filter on Branch B, new Sheet columns, typed numeric sample values, and corrected header/line-number/CORS notes.

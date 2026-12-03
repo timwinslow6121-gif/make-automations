@@ -730,6 +730,10 @@
                       <span>Include 1-line Second-Opinion nudge in Quo SMS</span>
                     </label>
                     <label class="settings-check-row">
+                      <input type="checkbox" id="setting-include-tpmo-sms" checked />
+                      <span>Include TPMO disclaimer in Quo SMS (adds ~2 segments)</span>
+                    </label>
+                    <label class="settings-check-row">
                       <input type="checkbox" id="setting-include-conf-print" />
                       <span>Include Confidentiality Notice on Print Handout</span>
                     </label>
@@ -832,6 +836,15 @@
             <span class="field-label-caps">Appointment Location</span>
             <div id="location-pills" class="pill-group" role="radiogroup" aria-label="Appointment Location"></div>
           </div>
+        </div>
+
+        <!-- SMS consent (required whenever a recap is texted; logged to Make for the 10DLC opt-in record) -->
+        <div id="sms-consent-wrap" class="mt-8 hidden">
+          <label class="inline-check-label">
+            <input type="checkbox" id="sms-consent-cb" />
+            <span><strong>SMS consent:</strong> Everyone receiving this recap by text agreed today to get it at the number entered.</span>
+          </label>
+          <p id="err-sms-consent" class="field-error hidden">Confirm text consent, or switch delivery to Email or Print Only.</p>
         </div>
 
         <!-- PHASE 2.1: County/State Selector, TPMO Indicator & Under-65 Disability Flag -->
@@ -980,7 +993,7 @@
 
             <section class="card">
               <div class="section-top">
-                <h2 class="section-title"><span class="step-badge">1</span> Current 2026 Coverage</h2>
+                <h2 class="section-title"><span class="step-badge">1</span> Current <span data-year="current">2026</span> Coverage</h2>
                 <span class="badge badge-navy">Client-Facing — Syncs to Summary</span>
               </div>
 
@@ -1124,7 +1137,7 @@
             <section id="medigap-tracker-card" class="card pipeline-card hidden" aria-label="Internal Medigap Servicing and Underwriting Tracker">
               <div class="section-top" style="border-bottom-color:var(--amber-border);">
                 <h2 class="section-title" style="color:var(--amber);">Internal — Medigap Servicing &amp; Underwriting Tracker</h2>
-                <span class="badge badge-amber">CRM Only — Never Printed/Sent</span>
+                <span class="badge badge-amber">CRM Only — Logged to Make/Sheets, Never Sent to Client</span>
               </div>
               <div>
                 <span class="field-label-caps">Medigap Servicing Status</span>
@@ -1207,7 +1220,7 @@
               </div>
               <div id="stage-a-grid" class="checkbox-grid-3" role="group"></div>
               <div class="field-group mt-10">
-                <label for="stage-a-notes" class="field-label">Internal Discovery Notes (Never Printed or Sent)</label>
+                <label for="stage-a-notes" class="field-label">Internal Discovery Notes (CRM Only — Logged to Make/Sheets, Never Sent to Client)</label>
                 <textarea id="stage-a-notes" class="textarea" rows="2" placeholder="What prompted today's review? Any pain points or changes mentioned..."></textarea>
               </div>
             </section>
@@ -1248,7 +1261,7 @@
               <span class="field-label-caps">Quick-Insert Deal-Breaker Chips</span>
               <div id="stage-c-chips" class="pill-group mb-8"></div>
               <div class="field-group">
-                <label for="deal-breakers-text" class="field-label">Non-Negotiable Requirements</label>
+                <label for="deal-breakers-text" class="field-label">Non-Negotiable Requirements (Client-Facing — Keep Free of PHI for SMS)</label>
                 <textarea id="deal-breakers-text" class="textarea" rows="2" placeholder="Click chips above or type exact non-negotiables..."></textarea>
               </div>
 
@@ -1281,7 +1294,7 @@
                 <span class="badge badge-amber">Internal CRM Only</span>
               </div>
               <div class="field-group">
-                <label for="stage-d-notes" class="field-label">Client Hesitations or Switching Concerns (Never Printed or Sent)</label>
+                <label for="stage-d-notes" class="field-label">Client Hesitations or Switching Concerns (CRM Only — Logged to Make/Sheets, Never Sent to Client)</label>
                 <textarea id="stage-d-notes" class="textarea" rows="2" placeholder="e.g., Nervous about changing carriers, worried about prior authorizations..."></textarea>
               </div>
             </section>
@@ -1304,7 +1317,7 @@
               </div>
               <div class="snapshot-grid">
                 <div class="snapshot-item">
-                  <div class="snapshot-label">Current 2026 Plan</div>
+                  <div class="snapshot-label">Current <span data-year="current">2026</span> Plan</div>
                   <div id="snap-coverage" class="snapshot-value">Standard Review (not specified)</div>
                 </div>
                 <div class="snapshot-item">
@@ -1398,7 +1411,7 @@
                   <h2 class="section-title" style="color:var(--amber);">Internal — Hospital Indemnity (HIP) &amp; Ancillary Tracker</h2>
                   <span id="hip-escalated-badge" class="badge badge-gold hidden">High Inpatient Exposure — Good HIP Candidate</span>
                 </div>
-                <span class="badge badge-amber">CRM Only — Never Printed/Sent</span>
+                <span class="badge badge-amber">CRM Only — Logged to Make/Sheets, Never Sent to Client</span>
               </div>
 
               <div>
@@ -1613,7 +1626,7 @@
     <div class="p-header">
       <div>
         <h1 id="p-agency-name" class="p-agency">Founders Insurance Agency</h1>
-        <p class="p-doc-title">Your 2027 Medicare Plan Summary</p>
+        <p class="p-doc-title">Your <span data-year="review">2027</span> Medicare Plan Summary</p>
       </div>
       <div class="p-meta">
         <div><strong>Date:</strong> <span id="p-date"></span></div>
@@ -1633,7 +1646,7 @@
     </div>
 
     <div class="p-box">
-      <h2 class="p-box-title">Current 2026 Plan &amp; Continuity</h2>
+      <h2 class="p-box-title">Current <span data-year="current">2026</span> Plan &amp; Continuity</h2>
       <div id="p-coverage-body" class="p-coverage-flex"></div>
       <p id="p-sar-line" class="p-sar-line" style="display:none;"></p>
     </div>
@@ -1697,6 +1710,7 @@
       CONFIDENTIALITY: "founders_wrapup_confidentiality",
       INC_PROMISE_PE: "founders_wrapup_inc_promise_pe",
       INC_PROMISE_SMS: "founders_wrapup_inc_promise_sms",
+      INC_TPMO_SMS: "founders_wrapup_inc_tpmo_sms",
       INC_CONF_PRINT: "founders_wrapup_inc_conf_print"
     };
 
@@ -1723,16 +1737,46 @@
     const SECOND_OPINION_TITLE = "Before You Make Any Plan Changes — My Second-Opinion Promise";
     const SECOND_OPINION_BODY =
       "I am a licensed independent Medicare broker (separate from the pharmacy staff) who compares plans across multiple major carriers in our area. A good Medicare plan isn't built on one headline benefit—it's the whole picture: your doctors, preferred pharmacy, prescription costs, star ratings, dental/vision/hearing, and monthly extras. You may receive heavy phone calls and mailers during Annual Enrollment. Enrolling in a new plan over the phone automatically replaces the coverage we reviewed today. If another caller mentions a plan or benefit that catches your eye, write down the plan name and call or text me first—I'm always glad to pull it up side-by-side so you can make a fully informed decision.";
-    const SECOND_OPINION_SMS_NUDGE =
-      "Tip: Phone enrollments replace this plan. If another caller pitches a plan before Dec 7, call or text me first for a quick side-by-side check.";
+    const SMS_OPT_OUT_LINE = "Reply STOP to opt out.";
+
+    /**
+     * Annual Part D out-of-pocket cap by plan year (update each fall from the CMS
+     * Rate Announcement). Years not listed fall back to generic wording.
+     */
+    const PART_D_OOP_CAP = { 2025: 2000, 2026: 2100, 2027: 2400 };
+
+    /**
+     * Derives client-facing years and the active enrollment deadline from the
+     * appointment date, so recaps stay correct after AEP (Oct 15 - Dec 7) and
+     * during the MA Open Enrollment Period (Jan 1 - Mar 31).
+     */
+    function getSeasonContext(isoDate) {
+      const [y, m, d] = (isoDate || getLocalTodayIso()).split("-").map(Number);
+      const md = m * 100 + d;
+      let deadline = "", deadlineLong = "";
+      if (md >= 1015 && md <= 1207) { deadline = "Dec 7"; deadlineLong = "December 7"; }
+      else if (md <= 331) { deadline = "Mar 31"; deadlineLong = "March 31"; }
+      return { currentYear: y, reviewYear: m >= 10 ? y + 1 : y, deadline, deadlineLong };
+    }
+
+    function getSecondOpinionSmsNudge(season) {
+      const when = season.deadline ? ` before ${season.deadline}` : "";
+      return `Tip: Phone enrollments replace this plan. If another caller pitches a plan${when}, call or text me first for a quick side-by-side check.`;
+    }
 
     /* Phase 2 Client-Facing Standard Lines */
-    const SAR_CLIENT_LINE =
-      "2026 plan discontinuing 12/31/2026 (Service Area Reduction) — reviewed replacement options.";
+    function getSarClientLine(season) {
+      return `${season.currentYear} plan discontinuing 12/31/${season.currentYear} (Service Area Reduction) — reviewed replacement options.`;
+    }
     const T65_CANCEL_PRIOR_LINE =
       "Action item: Once your Medicare plan ID card arrives, confirm termination of your prior Marketplace/employer plan so you aren't double-billed.";
-    const M3P_CLIENT_LINE =
-      "Prescription Cost Smoothing (M3P): For 2027, covered Part D prescriptions are capped at $2,400 out-of-pocket. You may opt into your carrier's Medicare Prescription Payment Plan (M3P) to spread high upfront medication costs into predictable monthly installments across the year.";
+    function getM3pClientLine(season) {
+      const cap = PART_D_OOP_CAP[season.reviewYear];
+      const capText = cap
+        ? `For ${season.reviewYear}, covered Part D prescriptions are capped at $${cap.toLocaleString("en-US")} out-of-pocket.`
+        : "Covered Part D prescriptions have an annual out-of-pocket cap.";
+      return `Prescription Cost Smoothing (M3P): ${capText} You may opt into your carrier's Medicare Prescription Payment Plan (M3P) to spread high upfront medication costs into predictable monthly installments across the year.`;
+    }
 
     const DEFAULT_COUNTY_TPMO = {
       "Cabarrus County, NC": { state: "NC", orgs: 0, products: 0, notes: "Verify Cannon Pharmacy preferred vs. standard tier; Alignment not active in Cabarrus." },
@@ -1836,6 +1880,8 @@
       // Phase 1.1 Household / Rep
       partyType: DEFAULTS.PARTY_TYPE,
       householdGroupId: "",
+      submissionId: "",
+      lastSentAt: null,
       recapRecipient: DEFAULTS.RECAP_RECIPIENT,
       cmsAuthority: DEFAULTS.CMS_AUTHORITY,
 
@@ -1880,6 +1926,7 @@
         confidentialityNotice: DEFAULTS.CONFIDENTIALITY,
         includePromisePrintEmail: true,
         includePromiseSms: true,
+        includeTpmoSms: true,
         includeConfPrint: false
       }
     };
@@ -1893,6 +1940,15 @@
     function writeStorage(k, v) { try { localStorage.setItem(k, String(v)); } catch {} }
     function escapeHtml(s) { return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
     function generateHouseholdId() { return "HH-" + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+    /** One ID per client record; reused on retries after a failed POST so Make can de-duplicate. */
+    function generateSubmissionId() {
+      try { if (crypto && crypto.randomUUID) return crypto.randomUUID(); } catch {}
+      return "WU-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    }
+    function startNewSubmission() {
+      state.submissionId = generateSubmissionId();
+      state.lastSentAt = null;
+    }
 
     function getLocalTodayIso() {
       const d = new Date();
@@ -2096,6 +2152,7 @@
       s.confidentialityNotice = conf !== null ? conf : DEFAULTS.CONFIDENTIALITY;
       s.includePromisePrintEmail = readStorage(STORAGE_KEYS.INC_PROMISE_PE) !== "false";
       s.includePromiseSms = readStorage(STORAGE_KEYS.INC_PROMISE_SMS) !== "false";
+      s.includeTpmoSms = readStorage(STORAGE_KEYS.INC_TPMO_SMS) !== "false";
       s.includeConfPrint = readStorage(STORAGE_KEYS.INC_CONF_PRINT) === "true";
 
       try {
@@ -2116,6 +2173,7 @@
       dom.settingConfidentiality.value = s.confidentialityNotice;
       dom.settingIncludePromisePrintEmail.checked = s.includePromisePrintEmail;
       dom.settingIncludePromiseSms.checked = s.includePromiseSms;
+      dom.settingIncludeTpmoSms.checked = s.includeTpmoSms;
       dom.settingIncludeConfPrint.checked = s.includeConfPrint;
       renderCountyTpmoTable();
       syncSettingsUI();
@@ -2148,6 +2206,7 @@
       s.confidentialityNotice = dom.settingConfidentiality.value.trim() || DEFAULTS.CONFIDENTIALITY;
       s.includePromisePrintEmail = dom.settingIncludePromisePrintEmail.checked;
       s.includePromiseSms = dom.settingIncludePromiseSms.checked;
+      s.includeTpmoSms = dom.settingIncludeTpmoSms.checked;
       s.includeConfPrint = dom.settingIncludeConfPrint.checked;
 
       writeStorage(STORAGE_KEYS.WEBHOOK_URL, s.webhookUrl);
@@ -2161,6 +2220,7 @@
       writeStorage(STORAGE_KEYS.CONFIDENTIALITY, s.confidentialityNotice);
       writeStorage(STORAGE_KEYS.INC_PROMISE_PE, s.includePromisePrintEmail);
       writeStorage(STORAGE_KEYS.INC_PROMISE_SMS, s.includePromiseSms);
+      writeStorage(STORAGE_KEYS.INC_TPMO_SMS, s.includeTpmoSms);
       writeStorage(STORAGE_KEYS.INC_CONF_PRINT, s.includeConfPrint);
 
       syncSettingsUI();
@@ -2193,7 +2253,8 @@
     function clearValidationUI() {
       [dom.clientFirstName, dom.clientPhone, dom.clientEmail, dom.repName, dom.repPhone, dom.repEmail]
         .forEach((el) => el.classList.remove("is-invalid"));
-      [dom.errFirstName, dom.errClientPhone, dom.errClientEmail, dom.errRepName, dom.errRepPhone, dom.errRepEmail, dom.contactHintBar]
+      dom.smsConsentCb.classList.remove("is-invalid");
+      [dom.errFirstName, dom.errClientPhone, dom.errClientEmail, dom.errRepName, dom.errRepPhone, dom.errRepEmail, dom.errSmsConsent, dom.contactHintBar]
         .forEach((el) => el.classList.add("hidden"));
     }
 
@@ -2210,6 +2271,7 @@
       dom.phoneOptNote.classList.toggle("is-required", req.needsClientPhone);
       dom.emailOptNote.textContent = req.needsClientEmail ? "Required for Brevo Email" : "Optional — needed only for Email";
       dom.emailOptNote.classList.toggle("is-required", req.needsClientEmail);
+      dom.smsConsentWrap.classList.toggle("hidden", !req.wantSms);
 
       if (state.deliveryPref === "Print Only") {
         dom.contextChannelBadge.textContent = "Print Only — Phone & Email Optional";
@@ -2674,6 +2736,8 @@
       const phone = parseUSPhone(dom.clientPhone.value);
       const email = dom.clientEmail.value.trim();
       const appointmentDate = dom.appointmentDate.value || getLocalTodayIso();
+      const season = getSeasonContext(appointmentDate);
+      const cy = season.currentYear, ry = season.reviewYear;
 
       // Phase 1.1 Party & Recipients
       const isSpouse = state.partyType === "Spouse Manages Both";
@@ -2744,56 +2808,66 @@
 
       const clientReminders = [];
       if (includeCancelPrior) clientReminders.push(T65_CANCEL_PRIOR_LINE);
-      if (includeM3pNote) clientReminders.push(M3P_CLIENT_LINE);
+      if (includeM3pNote) clientReminders.push(getM3pClientLine(season));
+      const sarLine = getSarClientLine(season);
 
-      // Dynamic Greeting (shifts cleanly when Authorized Rep receives recap)
-      const repGetsRecap = isRep && (state.recapRecipient === "Send to Rep" || state.recapRecipient === "Both");
-      const greetingSms = repGetsRecap
-        ? `Hi ${repName || "[Rep Name]"}, here is the 2027 Medicare summary we reviewed today for ${firstName || "[Client]"}:`
-        : `Hi ${firstName || "[First Name]"}, great meeting today! Your 2027 Medicare recap:`;
-      const greetingEmail = repGetsRecap
-        ? `Hi ${repName || "there"},`
-        : `Hi ${firstName || "there"},`;
+      // Dynamic Greeting. Rep-only recaps address the rep; "Both" sends one body to
+      // beneficiary AND rep, so it greets them together instead of only the rep.
+      const recapToBoth = isRep && state.recapRecipient === "Both";
+      const repGetsRecap = isRep && state.recapRecipient === "Send to Rep";
+      const repFirst = (repName.split(/\s+/)[0] || "");
+      const greetingSms = recapToBoth
+        ? `Hi ${firstName || "[First Name]"} & ${repFirst || "[Rep Name]"}, great meeting today! Your ${ry} Medicare recap:`
+        : repGetsRecap
+          ? `Hi ${repName || "[Rep Name]"}, here is the ${ry} Medicare summary we reviewed today for ${firstName || "[Client]"}:`
+          : `Hi ${firstName || "[First Name]"}, great meeting today! Your ${ry} Medicare recap:`;
+      const greetingEmail = recapToBoth
+        ? `Hi ${firstName || "there"} and ${repFirst || "there"},`
+        : repGetsRecap
+          ? `Hi ${repName || "there"},`
+          : `Hi ${firstName || "there"},`;
       const introEmail = repGetsRecap
-        ? `Thank you for sitting down with me today regarding <strong>${escapeHtml(fullName || firstName || "your family member")}'s</strong> 2027 Medicare coverage. Here is a clear summary of what we walked through for your files:`
-        : `Thank you for sitting down with me today. Medicare throws a lot of plan names and numbers at you all at once, so here is a clear summary of what we walked through for your 2027 coverage:`;
+        ? `Thank you for sitting down with me today regarding <strong>${escapeHtml(fullName || firstName || "your family member")}'s</strong> ${ry} Medicare coverage. Here is a clear summary of what we walked through for your files:`
+        : `Thank you for sitting down with me today. Medicare throws a lot of plan names and numbers at you all at once, so here is a clear summary of what we walked through for your ${ry} coverage:`;
 
       /* --- 1. Quo SMS Body --- */
       const smsLines = [greetingSms];
-      if (coverageLine) smsLines.push(`Current 2026: ${coverageLine}`);
+      if (coverageLine) smsLines.push(`Current ${cy}: ${coverageLine}`);
       if (prioritiesFormatted) smsLines.push(`Top Priorities: ${prioritiesFormatted}`);
       if (dealBreakers) smsLines.push(`Deal-Breakers: ${dealBreakers}`);
       if (passedText) smsLines.push(`Passed On: ${passedText}`);
       if (isStaying) {
-        smsLines.push(`2027 Decision: Confirmed staying on your current ${stayingLabel} after reviewing 2027 changes.`);
+        smsLines.push(`${ry} Decision: Confirmed staying on your current ${stayingLabel} after reviewing ${ry} changes.`);
       } else if (planSelected || state.decisionOutcome !== DEFAULTS.DECISION_OUTCOME) {
         const lbl = planSelected || state.decisionOutcome;
         const sfx = planSelected && state.decisionOutcome !== DEFAULTS.DECISION_OUTCOME ? ` (${state.decisionOutcome})` : "";
         smsLines.push(`Selected: ${lbl}${sfx}`);
       }
       if (keyTradeoffs) smsLines.push(`Notes: ${keyTradeoffs}`);
-      if (s.includePromiseSms) smsLines.push(SECOND_OPINION_SMS_NUDGE);
+      if (s.includePromiseSms) smsLines.push(getSecondOpinionSmsNudge(season));
       const agentSig = s.agentPhone ? `${s.agentName}, ${s.agencyName} (${s.agentPhone})` : `${s.agentName}, ${s.agencyName}`;
-      smsLines.push(`Reply anytime with questions before Dec 7. - ${agentSig}`);
+      smsLines.push(`Reply anytime with questions${season.deadline ? ` before ${season.deadline}` : ""}. - ${agentSig}`);
+      if (s.includeTpmoSms) smsLines.push(activeTpmo);
+      smsLines.push(SMS_OPT_OUT_LINE);
       const smsBody = smsLines.join("\n");
       const smsStats = analyzeSms(smsBody);
 
       /* --- 2. Brevo Email --- */
       const emailSubject = repGetsRecap && firstName
-        ? `2027 Medicare Plan Summary for ${firstName} — ${s.agencyName}`
-        : `Your 2027 Medicare Plan Summary — ${s.agencyName}`;
+        ? `${ry} Medicare Plan Summary for ${firstName} — ${s.agencyName}`
+        : `Your ${ry} Medicare Plan Summary — ${s.agencyName}`;
 
       const htmlBullets = [], textBullets = [];
       const covFull = [coverageLine, currentNotes].filter(Boolean).join(" | ");
-      if (covFull) { htmlBullets.push(`<li><strong>Current 2026 Coverage:</strong> ${escapeHtml(covFull)}</li>`); textBullets.push(`• Current 2026 Coverage: ${covFull}`); }
-      if (isSar) { htmlBullets.push(`<li><strong>Plan Discontinuation Note:</strong> ${escapeHtml(SAR_CLIENT_LINE)}</li>`); textBullets.push(`• Plan Discontinuation Note: ${SAR_CLIENT_LINE}`); }
+      if (covFull) { htmlBullets.push(`<li><strong>Current ${cy} Coverage:</strong> ${escapeHtml(covFull)}</li>`); textBullets.push(`• Current ${cy} Coverage: ${covFull}`); }
+      if (isSar) { htmlBullets.push(`<li><strong>Plan Discontinuation Note:</strong> ${escapeHtml(sarLine)}</li>`); textBullets.push(`• Plan Discontinuation Note: ${sarLine}`); }
       if (prioritiesFormatted) { htmlBullets.push(`<li><strong>What mattered most today:</strong> ${escapeHtml(prioritiesFormatted)}</li>`); textBullets.push(`• What mattered most today: ${prioritiesFormatted}`); }
       if (dealBreakers) { htmlBullets.push(`<li><strong>Hard deal-breakers:</strong> ${escapeHtml(dealBreakers)}</li>`); textBullets.push(`• Hard deal-breakers: ${dealBreakers}`); }
       if (passedText) { htmlBullets.push(`<li><strong>Plans reviewed &amp; passed on:</strong> ${escapeHtml(passedText)}</li>`); textBullets.push(`• Plans reviewed & passed on: ${passedText}`); }
       if (isStaying) {
-        const stayLine = `Confirmed staying on your current ${stayingLabel} for 2027 after reviewing 2027 changes.`;
-        htmlBullets.push(`<li><strong>2027 Decision:</strong> ${escapeHtml(stayLine)}</li>`);
-        textBullets.push(`• 2027 Decision: ${stayLine}`);
+        const stayLine = `Confirmed staying on your current ${stayingLabel} for ${ry} after reviewing ${ry} changes.`;
+        htmlBullets.push(`<li><strong>${ry} Decision:</strong> ${escapeHtml(stayLine)}</li>`);
+        textBullets.push(`• ${ry} Decision: ${stayLine}`);
       } else if (planSelected || state.decisionOutcome) {
         const selOut = planSelected ? `${planSelected} (${state.decisionOutcome})` : state.decisionOutcome;
         htmlBullets.push(`<li><strong>Plan selected / outcome:</strong> ${escapeHtml(selOut)}</li>`);
@@ -2801,35 +2875,41 @@
       }
       if (keyTradeoffs) { htmlBullets.push(`<li><strong>Key notes &amp; next steps:</strong> ${escapeHtml(keyTradeoffs)}</li>`); textBullets.push(`• Key notes & next steps: ${keyTradeoffs}`); }
 
+      // Email HTML uses inline hex styles only: Brevo/Gmail/Outlook ignore this
+      // page's CSS classes and var(--...) tokens. Safe to send as-is via Brevo.
+      const EMAIL_BOX = "margin:12px 0;padding:10px 12px;border-radius:6px;font-size:13px;line-height:1.45;";
       const remindersHtml = clientReminders.length
-        ? `<div class="email-promise-box" style="background:var(--amber-soft);border-color:var(--amber-border);"><div style="font-weight:700;color:var(--amber);margin-bottom:4px;">Important Action Items &amp; Prescription Notes</div><ul style="margin:0;padding-left:18px;">${clientReminders.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul></div>`
+        ? `<div style="${EMAIL_BOX}background:#FFFBEB;border:1px solid #FCD34D;"><div style="font-weight:700;color:#B45309;margin-bottom:4px;">Important Action Items &amp; Prescription Notes</div><ul style="margin:0;padding-left:18px;">${clientReminders.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul></div>`
         : "";
 
       const promiseHtml = s.includePromisePrintEmail
-        ? `<div class="email-promise-box"><div style="font-weight:700;color:var(--navy);margin-bottom:4px;">${escapeHtml(SECOND_OPINION_TITLE)}</div><div>${escapeHtml(SECOND_OPINION_BODY)}</div></div>`
+        ? `<div style="${EMAIL_BOX}background:#EEF3F9;border:1px solid #C7D7EA;border-left:4px solid #0F243E;"><div style="font-weight:700;color:#0F243E;margin-bottom:4px;">${escapeHtml(SECOND_OPINION_TITLE)}</div><div>${escapeHtml(SECOND_OPINION_BODY)}</div></div>`
         : "";
       const sigPhoneHtml = s.agentPhone ? `<br/>${escapeHtml(s.agentPhone)}` : "";
+      const changesWhen = season.deadlineLong ? ` before ${season.deadlineLong}` : "";
       const emailBodyHtml =
-        `<p style="margin-top:0;">${escapeHtml(greetingEmail)}</p>` +
-        `<p>${introEmail}</p>` +
-        (htmlBullets.length ? `<ul>${htmlBullets.join("")}</ul>` : `<p><em>(Add priorities or plan details to populate your summary.)</em></p>`) +
+        `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1E293B;">` +
+        `<p style="margin:0 0 10px;">${escapeHtml(greetingEmail)}</p>` +
+        `<p style="margin:0 0 10px;">${introEmail}</p>` +
+        (htmlBullets.length ? `<ul style="margin:0 0 10px;padding-left:20px;">${htmlBullets.join("")}</ul>` : `<p style="margin:0 0 10px;"><em>(Add priorities or plan details to populate your summary.)</em></p>`) +
         remindersHtml +
-        `<p>If anything changes with doctors, prescriptions, or priorities before December 7, simply reply to this email or give me a call and we will gladly review everything together.</p>` +
+        `<p style="margin:0 0 10px;">If anything changes with doctors, prescriptions, or priorities${changesWhen}, simply reply to this email or give me a call and we will gladly review everything together.</p>` +
         promiseHtml +
-        `<p style="margin-bottom:0;">Best regards,<br/><strong>${escapeHtml(s.agentName)}</strong><br/>${escapeHtml(s.agencyName)}${sigPhoneHtml}</p>` +
-        `<div class="email-footer-legal"><div>${escapeHtml(activeTpmo)}</div><div style="margin-top:5px;">${escapeHtml(confNotice)}</div></div>`;
+        `<p style="margin:0;">Best regards,<br/><strong>${escapeHtml(s.agentName)}</strong><br/>${escapeHtml(s.agencyName)}${sigPhoneHtml}</p>` +
+        `<div style="margin-top:14px;padding-top:8px;border-top:1px solid #CBD5E1;font-size:11px;line-height:1.4;color:#64748B;"><div>${escapeHtml(activeTpmo)}</div><div style="margin-top:5px;">${escapeHtml(confNotice)}</div></div>` +
+        `</div>`;
 
       const emailTextLines = [
         greetingEmail, "",
         repGetsRecap
-          ? `Thank you for sitting down with me today regarding ${fullName || firstName || "your family member"}'s 2027 Medicare coverage. Here is a clear summary of what we walked through:`
-          : "Thank you for sitting down with me today. Here is a clear summary of what we walked through for your 2027 coverage:",
+          ? `Thank you for sitting down with me today regarding ${fullName || firstName || "your family member"}'s ${ry} Medicare coverage. Here is a clear summary of what we walked through:`
+          : `Thank you for sitting down with me today. Here is a clear summary of what we walked through for your ${ry} coverage:`,
         "", ...(textBullets.length ? textBullets : ["• (Summary items will appear here)"])
       ];
       if (clientReminders.length) {
         emailTextLines.push("", "IMPORTANT ACTION ITEMS & PRESCRIPTION NOTES:", ...clientReminders.map((r) => `• ${r}`));
       }
-      emailTextLines.push("", "If anything changes with doctors, prescriptions, or priorities before December 7, simply reply to this email or give me a call.");
+      emailTextLines.push("", `If anything changes with doctors, prescriptions, or priorities${changesWhen}, simply reply to this email or give me a call.`);
       if (s.includePromisePrintEmail) emailTextLines.push("", "------------------------------------------------------------", SECOND_OPINION_TITLE, SECOND_OPINION_BODY, "------------------------------------------------------------");
       emailTextLines.push("", "Best regards,", s.agentName, s.agencyName);
       if (s.agentPhone) emailTextLines.push(s.agentPhone);
@@ -2838,6 +2918,7 @@
 
       /* --- 3. Flat-Prefixed Make.com JSON Payload (TIER 1 + TIER 2 ONLY — NO PHI) --- */
       const payload = {
+        meta_submission_id: state.submissionId,
         meta_timestamp: new Date().toISOString(),
         meta_location: state.location,
         meta_county: state.clientCounty,
@@ -2870,6 +2951,7 @@
 
         current_enrollment_context: state.enrollmentContext,
         current_plan_type: state.currentPlanType,
+        current_coverage_line: coverageLine,
         current_carrier: dom.currentCarrier.value.trim(),
         current_plan_name: dom.currentPlanName.value.trim(),
         current_pdp_name: state.currentPlanType === "Medigap + PDP" ? dom.currentPdpName.value.trim() : "",
@@ -2877,6 +2959,8 @@
         current_coverage_notes: currentNotes,
 
         compliance_under_65: dom.under65Cb.checked,
+        compliance_sms_consent: req.wantSms ? dom.smsConsentCb.checked : false,
+        compliance_tpmo_in_sms: req.wantSms ? s.includeTpmoSms : false,
         compliance_tpmo_source: tpmoResolved.source,
         compliance_tpmo_org_count: tpmoResolved.orgs,
         compliance_tpmo_product_count: tpmoResolved.products,
@@ -2943,10 +3027,11 @@
         dispatch_sms_body: smsBody,
         dispatch_email_subject: emailSubject,
         dispatch_email_body_text: emailBodyText,
+        dispatch_email_body_html: emailBodyHtml,
         dispatch_tpmo_disclaimer: activeTpmo,
         dispatch_confidentiality_notice: confNotice
       };
-      return { payload, smsStats, phone, repPhone, emailBodyHtml, coverageLine, passedArr, q1Tasks, isSar, isStaying, stayingLabel, clientReminders };
+      return { payload, smsStats, phone, repPhone, emailBodyHtml, coverageLine, passedArr, q1Tasks, isSar, isStaying, stayingLabel, clientReminders, season, sarLine };
     }
 
     /* =========================================================================
@@ -2955,7 +3040,9 @@
     function updateAll() {
       syncConditionalVisibility();
       const compiled = compileAll();
-      const { payload, smsStats, phone, repPhone, emailBodyHtml, coverageLine, passedArr, q1Tasks } = compiled;
+      const { payload, smsStats, phone, repPhone, emailBodyHtml, coverageLine, passedArr, q1Tasks, season } = compiled;
+      document.querySelectorAll('[data-year="current"]').forEach((el) => { el.textContent = String(season.currentYear); });
+      document.querySelectorAll('[data-year="review"]').forEach((el) => { el.textContent = String(season.reviewYear); });
       const s = state.settings;
 
       // Phone E.164 badges
@@ -3010,7 +3097,7 @@
     }
 
     function syncPrintHandout(compiled) {
-      const { payload, passedArr, isSar, isStaying, stayingLabel, clientReminders } = compiled;
+      const { payload, passedArr, isSar, isStaying, stayingLabel, clientReminders, season, sarLine } = compiled;
       const s = state.settings;
       dom.pAgencyName.textContent = payload.meta_agency_name;
       dom.pDate.textContent = formatDisplayDate(payload.meta_appointment_date);
@@ -3038,7 +3125,7 @@
       if (payload.current_coverage_notes) addCov("Note", payload.current_coverage_notes);
       if (!dom.pCoverageBody.children.length) dom.pCoverageBody.innerHTML = `<div>${escapeHtml(payload.current_enrollment_context)}</div>`;
       dom.pSarLine.style.display = isSar ? "block" : "none";
-      dom.pSarLine.textContent = isSar ? SAR_CLIENT_LINE : "";
+      dom.pSarLine.textContent = isSar ? sarLine : "";
 
       // Priorities
       dom.pPrioritiesBody.innerHTML = "";
@@ -3083,7 +3170,7 @@
 
       dom.pOutcomeBadge.textContent = payload.decision_outcome;
       dom.pSelectedPlan.textContent = isStaying
-        ? `Confirmed staying on your current ${stayingLabel} for 2027 after reviewing 2027 changes.`
+        ? `Confirmed staying on your current ${stayingLabel} for ${season.reviewYear} after reviewing ${season.reviewYear} changes.`
         : (payload.decision_plan_selected || "Pending final plan selection.");
       dom.pTradeoffs.textContent = payload.decision_tradeoffs_next_steps || "No additional trade-offs or next steps noted.";
 
@@ -3137,6 +3224,7 @@
       if (req.needsClientEmail && !emailRx.test(email)) flag(dom.clientEmail, dom.errClientEmail, "client email");
       if (req.needsRepPhone && !repPhone.isValid) flag(dom.repPhone, dom.errRepPhone, "rep mobile phone");
       if (req.needsRepEmail && !emailRx.test(repEmail)) flag(dom.repEmail, dom.errRepEmail, "rep email");
+      if (req.wantSms && !dom.smsConsentCb.checked) flag(dom.smsConsentCb, dom.errSmsConsent);
 
       if (missingContact.length) {
         dom.contactHintText.textContent = `${state.deliveryPref} requires a valid ${missingContact.join(" and ")}. Need to log & print without digital contact info?`;
@@ -3161,23 +3249,41 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
     }
 
+    function confirmResendIfAlreadySent() {
+      if (!state.lastSentAt) return true;
+      const when = state.lastSentAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      const ok = window.confirm(
+        `This summary was already sent at ${when}.\n\nSending again will log another row and text/email the client again.\n\nSend again?`
+      );
+      if (ok) startNewSubmission();
+      return ok;
+    }
+
     async function handleDispatch() {
       if (!validateDispatch()) return;
-      const { payload, smsStats } = compileAll();
       const req = getChannelRequirements();
-      if (req.wantSms && smsStats.exceedsQuoMax) {
-        return showToast("SMS body exceeds Quo's 1,600-char limit. Trim notes first.", "error");
-      }
       if (!state.settings.webhookUrl) {
         dom.webhookMissingHint.classList.remove("hidden");
         return showToast("No Make.com Webhook URL configured. Open Settings or copy JSON.", "warning");
+      }
+      if (!confirmResendIfAlreadySent()) return;
+      const { payload, smsStats } = compileAll();
+      if (req.wantSms && smsStats.exceedsQuoMax) {
+        return showToast("SMS body exceeds Quo's 1,600-char limit. Trim notes first.", "error");
       }
 
       dom.webhookMissingHint.classList.add("hidden");
       setDispatchLoading(true);
       try {
         await sendWebhookPayload(payload);
-        showToast(state.deliveryPref === "Print Only" ? "Logged to Make.com (Print Only)." : `Summary logged & dispatched via ${state.deliveryPref}!`, "success");
+        state.lastSentAt = new Date();
+        // A 200 from Make only means "received/queued" - not that SMS/email went out.
+        showToast(
+          state.deliveryPref === "Print Only"
+            ? "Received by Make.com (Print Only log)."
+            : `Received by Make.com. Check the scenario's run history to confirm ${state.deliveryPref} delivery.`,
+          "success"
+        );
       } catch (err) {
         showToast(`Webhook POST failed (${err.message}). Check your Make.com URL.`, "error");
       } finally {
@@ -3200,8 +3306,21 @@
 
       const prevClientFirst = dom.clientFirstName.value.trim();
       const nextSpouseFirst = dom.spouseName.value.trim();
+      const alreadySent = Boolean(state.lastSentAt);
 
-      if (state.settings.webhookUrl) {
+      if (!state.settings.webhookUrl) {
+        const ok = window.confirm(
+          `No webhook is set, so ${prevClientFirst || "Spouse 1"}'s details will not be saved anywhere.\n\nPrint the handout or copy the JSON first.\n\nClone anyway and clear ${prevClientFirst || "Spouse 1"}'s plan details?`
+        );
+        if (!ok) return;
+      } else if (alreadySent) {
+        const ok = window.confirm(
+          `${prevClientFirst || "Spouse 1"}'s summary was already sent.\n\nOK = clone for ${nextSpouseFirst || "Spouse 2"} without sending again.\nCancel = stop.`
+        );
+        if (!ok) return;
+      }
+
+      if (state.settings.webhookUrl && !alreadySent) {
         setDispatchLoading(true);
         try {
           await sendWebhookPayload(payload);
@@ -3210,8 +3329,6 @@
           return showToast(`Spouse 1 webhook failed (${err.message}). Clone paused so no data is lost.`, "error");
         }
         setDispatchLoading(false);
-      } else {
-        showToast("No webhook configured — cloned locally for Spouse 2 without sending.", "warning");
       }
 
       // Swap Spouse 1 -> Spouse 2 while preserving shared household fields
@@ -3219,6 +3336,9 @@
       dom.clientFirstName.value = nextSpouseFirst;
       dom.spouseName.value = prevClientFirst;
       dom.spousePrimaryDm.checked = false;
+      dom.smsConsentCb.checked = false;
+      startNewSubmission();
+      setDispatchLoading(false);
 
       // Reset individual plan, medical, and pipeline fields for Spouse 2
       // (Retains clientCounty, location, phone, email, deliveryPref, shared priorities & householdGroupId)
@@ -3287,7 +3407,7 @@
       dom.clientFirstName.focus();
 
       showToast(
-        state.settings.webhookUrl
+        state.settings.webhookUrl && !alreadySent
           ? `Logged ${prevClientFirst} & cloned shared household context for ${nextSpouseFirst || "Spouse 2"}!`
           : `Cloned shared household context for ${nextSpouseFirst || "Spouse 2"}.`,
         "success"
@@ -3298,7 +3418,7 @@
       dom.btnDispatch.disabled = loading;
       dom.btnSaveCloneSpouse.disabled = loading;
       dom.dispatchSpinner.classList.toggle("hidden", !loading);
-      dom.dispatchLabel.textContent = loading ? "Sending..." : "Log & Send Summary";
+      dom.dispatchLabel.textContent = loading ? "Sending..." : (state.lastSentAt ? "Sent \u2713 \u2014 Send Again?" : "Log & Send Summary");
     }
 
     async function testWebhook() {
@@ -3389,6 +3509,9 @@
       dom.repRelationship.value = "Adult Child";
       dom.toggleShowRanks.checked = false;
       dom.highHospitalCopayCb.checked = false;
+      dom.smsConsentCb.checked = false;
+      startNewSubmission();
+      setDispatchLoading(false);
 
       state.deliveryPref = DEFAULTS.DELIVERY_PREF;
       state.location = DEFAULTS.LOCATION;
@@ -3460,6 +3583,8 @@
         settingConfidentiality: id("setting-confidentiality"),
         settingIncludePromisePrintEmail: id("setting-include-promise-print-email"),
         settingIncludePromiseSms: id("setting-include-promise-sms"),
+        settingIncludeTpmoSms: id("setting-include-tpmo-sms"),
+        smsConsentWrap: id("sms-consent-wrap"), smsConsentCb: id("sms-consent-cb"), errSmsConsent: id("err-sms-consent"),
         settingIncludeConfPrint: id("setting-include-conf-print"),
         btnResetCountyTpmo: id("btn-reset-county-tpmo"), countyTpmoTbody: id("county-tpmo-tbody"),
         settingsStatusText: id("settings-status-text"), btnTestWebhook: id("btn-test-webhook"),
@@ -3671,7 +3796,7 @@
       dom.btnAddPassed.addEventListener("click", () => addPassedPlanRow());
 
       // Live Input Sync
-      [dom.clientFirstName, dom.clientLastName, dom.clientEmail, dom.appointmentDate, dom.under65Cb,
+      [dom.clientFirstName, dom.clientLastName, dom.clientEmail, dom.appointmentDate, dom.under65Cb, dom.smsConsentCb,
        dom.spouseName, dom.spousePrimaryDm, dom.repName, dom.repRelationship, dom.repEmail,
        dom.t65PartBMonth, dom.t65CancelPriorCb, dom.tflReviewedCb, dom.retireeVerifiedCb,
        dom.currentCarrier, dom.currentPlanName, dom.currentPdpName, dom.currentCoverageNotes,
@@ -3698,6 +3823,7 @@
 
     function init() {
       cacheDom();
+      startNewSubmission();
       dom.appointmentDate.value = getLocalTodayIso();
       dom.clientCounty.value = state.clientCounty;
       loadSettings();
