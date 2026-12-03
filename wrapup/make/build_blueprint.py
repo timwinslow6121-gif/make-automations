@@ -40,7 +40,9 @@ MASTER_COLUMNS = (
     "pipeline_anc_cancer_status,pipeline_anc_life_status,pipeline_q1_followup_needed,pipeline_q1_tasks_csv,"
     "dispatch_sms_body,dispatch_email_subject,dispatch_email_body_text,"
     # Appended 2026-12-03 (column CN) so existing columns keep their positions.
-    "client_intake_url"
+    "client_intake_url,"
+    # Appended 2026-12-03 (columns CO, CP).
+    "next_steps_text,decision_coverage_start"
 ).split(",")
 
 Q1_COLUMNS = (
